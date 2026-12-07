@@ -1,0 +1,288 @@
+"""Game, profile, level and mode configuration.
+
+All weights are integers. Probabilities are weight / total weight of the table.
+Numbers marked PROVISIONAL are calibrated by simulation and are not final until
+the math report for the release candidate validates them.
+"""
+
+from dataclasses import dataclass, field
+from typing import Optional
+
+from .tables import WeightTable
+
+WINCAP_X = 100_000  # maximum win in multiples of the base bet
+WINCAP = WINCAP_X * 100  # in book units
+
+TRIGGER_LEVELS = {3: "breach", 4: "overclock", 5: "collapse", 6: "protocol"}
+LEVEL_NAMES = {
+    "base": "BASE GAME",
+    "breach": "BREACH",
+    "overclock": "OVERCLOCK",
+    "collapse": "SYSTEM COLLAPSE",
+    "protocol": "PROTOCOL ZERO",
+}
+BUYABLE_LEVELS = ("breach", "overclock", "collapse")  # PROTOCOL ZERO is never purchasable
+
+SCATTER_TOTAL = 10_000_000
+
+# PROVISIONAL feature costs (x base bet), from calibrate.py; tools/balance.py
+# recomputes them from the published books and reports any difference.
+BUY_COSTS = {"breach": 69.0, "overclock": 259.0, "collapse": 804.0}
+
+
+def W(**weights) -> WeightTable:
+    return WeightTable(weights)
+
+
+def V(mapping: dict) -> WeightTable:
+    return WeightTable(mapping)
+
+
+def scatter_table(p3: int, p4: int, p5: int, p6: int, p2: int = 600_000, p1: int = 2_400_000) -> WeightTable:
+    """Weights out of SCATTER_TOTAL for the number of scatters on a base reveal."""
+    p0 = SCATTER_TOTAL - (p1 + p2 + p3 + p4 + p5 + p6)
+    assert p0 > 0
+    return WeightTable({0: p0, 1: p1, 2: p2, 3: p3, 4: p4, 5: p5, 6: p6})
+
+
+@dataclass
+class Level:
+    key: str
+    cols: int
+    rows: int
+    spins: int
+    fill: WeightTable
+    refill: WeightTable
+    scatter_table: WeightTable
+    values: dict
+    retrigger: dict
+    cascade: str = "none"  # "none" | "ladder" | "persistent"
+    ladder: tuple = (1,)
+    persistent_step: int = 1
+    persistent_cap: int = 100
+    level_up_on: Optional[int] = None
+    next_level: Optional[str] = None
+    level_up_spins: int = 0
+    max_sticky: int = 8
+    mobile_wilds: int = 0
+    energy_every: int = 5
+    energy_reward: tuple = ("spins", 1)
+    phases: tuple = ()
+    crates: Optional[dict] = None
+    rewrite: Optional[dict] = None
+    max_spins: int = 60
+    bias_values: Optional[dict] = None
+    bias_scatter: Optional[WeightTable] = None
+
+
+@dataclass
+class Profile:
+    key: str
+    cols: int
+    rows: int
+    fill: WeightTable
+    refill: WeightTable
+    scatter_table: WeightTable
+    values: dict
+    mystery: WeightTable
+    system_events: WeightTable
+    corruption_symbols: WeightTable
+    override_count: WeightTable
+    energy_thresholds: dict
+    glitch_count: int
+    drone_count: int
+    surge_mult: int
+    levels: dict = field(default_factory=dict)
+
+
+@dataclass
+class Mode:
+    name: str
+    cost: float
+    profile: str
+    buy_level: Optional[str] = None
+    scatter_table: Optional[WeightTable] = None
+    boost: bool = False
+
+
+@dataclass
+class Game:
+    profiles: dict
+    modes: list
+    trigger_levels: dict
+
+    def mode(self, name: str) -> Mode:
+        for m in self.modes:
+            if m.name == name:
+                return m
+        raise KeyError(name)
+
+
+# ----------------------------------------------------------------------------
+LOWS = dict(L1=200, L2=185, L3=170, L4=150, L5=130)
+HIGHS = dict(H1=95, H2=80, H3=65, H4=55, H5=45)
+SYMBOL_PICK = V({"L1": 10, "L2": 10, "L3": 9, "L4": 8, "L5": 7, "H1": 6, "H2": 5, "H3": 4, "H4": 3, "H5": 2})
+HIGH_PICK = V({"H1": 30, "H2": 25, "H3": 20, "H4": 15, "H5": 10})
+BONUS_LOWS = dict(L3=200, L4=185, L5=170)
+COLLAPSE_LOWS = dict(L2=200, L3=185, L4=170, L5=150)
+LOW_PICK = V({"L1": 30, "L2": 25, "L3": 20, "L4": 15, "L5": 10})
+
+
+def base_values(intensity: int) -> dict:
+    mc = {
+        1: {2: 500, 3: 280, 5: 140, 10: 60, 25: 15, 50: 4, 100: 1},
+        2: {2: 450, 3: 270, 5: 150, 10: 80, 25: 30, 50: 12, 100: 4},
+        3: {2: 380, 3: 250, 5: 170, 10: 100, 25: 50, 50: 25, 100: 10},
+    }[intensity]
+    mw = {1: {2: 70, 3: 25, 5: 5}, 2: {2: 60, 3: 30, 5: 10}, 3: {2: 50, 3: 32, 5: 18}}[intensity]
+    return {"mc": V(mc), "mw": V(mw), "sticky_turns": 3}
+
+
+def bonus_values(intensity: int, top: bool = False, sticky_turns: int = 3) -> dict:
+    mc = {
+        1: {2: 420, 3: 280, 5: 170, 10: 90, 25: 30, 50: 8, 100: 2},
+        2: {2: 380, 3: 270, 5: 180, 10: 110, 25: 45, 50: 15, 100: 5},
+        3: {2: 330, 3: 250, 5: 190, 10: 130, 25: 65, 50: 25, 100: 10},
+    }[intensity]
+    if top:
+        mc = dict(mc)
+        mc.update({250: 2 * intensity, 500: intensity})
+    mw = {1: {2: 60, 3: 30, 5: 10}, 2: {2: 55, 3: 30, 5: 15}, 3: {2: 45, 3: 35, 5: 20}}[intensity]
+    return {"mc": V(mc), "mw": V(mw), "sticky_turns": sticky_turns}
+
+
+def bias_values() -> dict:
+    """Value tables used only to generate the max-win books (criteria 'wincap')."""
+    return {"mc": V({25: 30, 50: 35, 100: 25, 250: 10}), "mw": V({3: 40, 5: 60}), "sticky_turns": 4}
+
+
+def make_levels(intensity: int) -> dict:
+    breach = Level(
+        key="breach", cols=7, rows=7, spins=10,
+        fill=W(**BONUS_LOWS, **HIGHS, W=30, SW=16, EC=28, MC=14),
+        refill=W(**BONUS_LOWS, **HIGHS, W=26, SW=10, EC=28, MC=10),
+        scatter_table=V({0: 9_280, 1: 0, 2: 600, 3: 120}),
+        values=bonus_values(intensity, sticky_turns=3),
+        retrigger={2: 2, 3: 4},
+        cascade="ladder", ladder=(1, 2, 3, 5, 10, 25),
+        level_up_on=3, next_level="overclock",
+        max_sticky=8, energy_every=4, energy_reward=("spins", 1),
+        bias_values=bias_values(), bias_scatter=V({0: 60, 2: 20, 3: 20}),
+    )
+    overclock = Level(
+        key="overclock", cols=8, rows=8, spins=15,
+        fill=W(**LOWS, **HIGHS, W=18, MW=5, EW=4, EC=28, MC=7),
+        refill=W(**LOWS, **HIGHS, W=18, MW=4, EW=3, EC=28, MC=5),
+        scatter_table=V({0: 9_300, 2: 600, 3: 100}),
+        values=bonus_values(intensity),
+        retrigger={2: 2, 3: 4},
+        cascade="persistent", persistent_step=1, persistent_cap=30,
+        level_up_on=3, next_level="collapse", level_up_spins=5,
+        energy_every=5, energy_reward=("persistent", 1),
+        bias_values=bias_values(), bias_scatter=V({0: 60, 2: 20, 3: 20}),
+    )
+    breach.level_up_spins = 0
+    collapse = Level(
+        key="collapse", cols=9, rows=9, spins=20,
+        fill=W(**COLLAPSE_LOWS, **HIGHS, W=18, SW=6, MW=5, EC=24, MC=10, CR=5),
+        refill=W(**COLLAPSE_LOWS, **HIGHS, W=18, SW=4, MW=4, EC=24, MC=8, CR=3),
+        scatter_table=V({0: 9_400, 2: 500, 3: 100}),
+        values=bonus_values(intensity, sticky_turns=3),
+        retrigger={2: 2, 3: 4},
+        cascade="none",
+        level_up_spins=5,
+        max_sticky=6, mobile_wilds=1,
+        energy_every=6, energy_reward=("spins", 1),
+        phases=((1, "NETWORK FAILURE", 1), (8, "CORE DESTRUCTION", 2), (15, "TOTAL SHUTDOWN", 3)),
+        crates={
+            "choices": 3,
+            "types": V({"mult": 40, "spins": 25, "wilds": 25, "transform": 10}),
+            "mult": V({1: 70, 2: 25, 3: 5}),
+            "spins": V({1: 60, 2: 30, 3: 10}),
+            "wilds": V({2: 50, 3: 35, 5: 15}),
+            "transform_from": LOW_PICK,
+            "transform_to": HIGH_PICK,
+        },
+        bias_values=bias_values(),
+    )
+    protocol = Level(
+        key="protocol", cols=10, rows=10, spins=10,
+        fill=W(**LOWS, **HIGHS, W=16, SW=4, MW=5, EW=3, EC=24, MC=8, CR=4),
+        refill=W(**LOWS, **HIGHS, W=16, SW=3, MW=4, EW=2, EC=24, MC=6, CR=3),
+        scatter_table=V({0: 9_400, 2: 500, 3: 100}),
+        values=bonus_values(intensity, top=True, sticky_turns=2),
+        retrigger={2: 2, 3: 3},
+        cascade="persistent", persistent_step=1, persistent_cap=50,
+        max_sticky=8, mobile_wilds=2,
+        energy_every=4, energy_reward=("persistent", 1),
+        crates={
+            "choices": 3,
+            "types": V({"mult": 40, "spins": 20, "wilds": 25, "transform": 15}),
+            "mult": V({1: 50, 2: 35, 3: 15}),
+            "spins": V({1: 60, 2: 30, 3: 10}),
+            "wilds": V({3: 50, 5: 35, 8: 15}),
+            "transform_from": LOW_PICK,
+            "transform_to": HIGH_PICK,
+        },
+        rewrite={
+            "sequences": V({"NONE": 40, "LOCKDOWN": 15, "ROW_SHIFT": 20, "ZONE_TRANSFORM": 15, "ZERO_SURGE": 10}),
+            "lock_size": V({2: 60, 3: 40}),
+            "zone": 3,
+            "symbols": SYMBOL_PICK,
+            "surge": 2,
+        },
+        bias_values=bias_values(),
+    )
+    return {"breach": breach, "overclock": overclock, "collapse": collapse, "protocol": protocol}
+
+
+def make_profile(key: str, intensity: int, fill_w: int, mc_w: int, sc: WeightTable, events: dict) -> Profile:
+    return Profile(
+        key=key, cols=7, rows=7,
+        fill=W(**LOWS, **HIGHS, W=fill_w, MW=8, EC=25, MC=mc_w, CR=6),
+        refill=W(**LOWS, **HIGHS, W=fill_w, MW=6, EC=25, MC=max(1, mc_w - 2), CR=4),
+        scatter_table=sc,
+        values=base_values(intensity),
+        mystery=SYMBOL_PICK,
+        system_events=V(events),
+        corruption_symbols=SYMBOL_PICK,
+        override_count=V({1: 60, 2: 30, 3: 10}),
+        energy_thresholds={3: "SYSTEM_GLITCH", 6: "DRONE_INTERVENTION", 9: "POWER_SURGE"},
+        glitch_count=4, drone_count=2, surge_mult=2,
+        levels=make_levels(intensity),
+    )
+
+
+def boosted(sc: WeightTable, factor: float) -> WeightTable:
+    """Boost table: 3-5 scatter weights x factor; the 6-scatter (PROTOCOL ZERO)
+    weight is unchanged, so Boost never increases the chance of PROTOCOL ZERO."""
+    w = sc.as_dict()
+    return scatter_table(round(w[3] * factor), round(w[4] * factor), round(w[5] * factor), w[6], p2=w[2], p1=w[1])
+
+
+def build_game() -> Game:
+    # Derived with n49/calibrate.py (solve()): target 96.8% before final weighting.
+    stable_sc = scatter_table(p3=52_710, p4=8_785, p5=1_318, p6=50)
+    dynamic_sc = scatter_table(p3=39_142, p4=6_524, p5=979, p6=67)
+    chaos_sc = scatter_table(p3=36_006, p4=6_001, p5=900, p6=100)
+    events = {"NONE": 960, "DATA_CORRUPTION": 25, "SIGNAL_OVERRIDE": 15}
+    profiles = {
+        "stable": make_profile("stable", 1, 26, 9, stable_sc, events),
+        "dynamic": make_profile("dynamic", 2, 22, 8, dynamic_sc, events),
+        "chaos": make_profile("chaos", 3, 12, 5, chaos_sc, events),
+    }
+    modes = [
+        Mode("stable", 1.0, "stable"),
+        Mode("dynamic", 1.0, "dynamic"),
+        Mode("chaos", 1.0, "chaos"),
+        Mode("stable_boost", 3.0, "stable", scatter_table=boosted(stable_sc, 4.43), boost=True),
+        Mode("dynamic_boost", 3.0, "dynamic", scatter_table=boosted(dynamic_sc, 4.74), boost=True),
+        Mode("chaos_boost", 3.0, "chaos", scatter_table=boosted(chaos_sc, 4.36), boost=True),
+        # Feature modes: cost = mean simulated payout / target RTP, rounded (see tools/balance.py).
+        Mode("breach", BUY_COSTS["breach"], "dynamic", buy_level="breach"),
+        Mode("overclock", BUY_COSTS["overclock"], "dynamic", buy_level="overclock"),
+        Mode("collapse", BUY_COSTS["collapse"], "dynamic", buy_level="collapse"),
+    ]
+    for m in modes:
+        assert m.buy_level in (None,) + BUYABLE_LEVELS, "PROTOCOL ZERO must never be purchasable"
+    return Game(profiles=profiles, modes=modes, trigger_levels=TRIGGER_LEVELS)
