@@ -24,10 +24,12 @@ LEVEL_NAMES = {
 BUYABLE_LEVELS = ("breach", "overclock", "collapse")  # PROTOCOL ZERO is never purchasable
 
 SCATTER_TOTAL = 10_000_000
+BIAS_STRENGTH = 2.5  # max-win book generation only (see make_bias)
 
-# PROVISIONAL feature costs (x base bet), from calibrate.py; tools/balance.py
-# recomputes them from the published books and reports any difference.
-BUY_COSTS = {"breach": 69.0, "overclock": 259.0, "collapse": 804.0}
+# Feature costs (x base bet): balanced from the published books by
+# nexus49/balance.py (cost = mean payout / target RTP, rounded up); run.py warns
+# when these values differ from the balanced ones.
+BUY_COSTS = {"breach": 74.0, "overclock": 261.0, "collapse": 780.0}
 
 
 def W(**weights) -> WeightTable:
@@ -71,8 +73,13 @@ class Level:
     crates: Optional[dict] = None
     rewrite: Optional[dict] = None
     max_spins: int = 60
+    # Tables used only to generate max-win books (criteria "wincap"): they are
+    # re-weighted copies of the tables above with exactly the same possible
+    # values, so a biased book is always a legal outcome of the same rules.
     bias_values: Optional[dict] = None
     bias_scatter: Optional[WeightTable] = None
+    bias_fill: Optional[WeightTable] = None
+    bias_refill: Optional[WeightTable] = None
 
 
 @dataclass
@@ -151,9 +158,34 @@ def bonus_values(intensity: int, top: bool = False, sticky_turns: int = 3) -> di
     return {"mc": V(mc), "mw": V(mw), "sticky_turns": sticky_turns}
 
 
-def bias_values() -> dict:
-    """Value tables used only to generate the max-win books (criteria 'wincap')."""
-    return {"mc": V({25: 30, 50: 35, 100: 25, 250: 10}), "mw": V({3: 40, 5: 60}), "sticky_turns": 4}
+def tilt(table: WeightTable, factors: dict) -> WeightTable:
+    """Same support as `table`, weights multiplied by `factors` (key -> factor)."""
+    src = table.as_dict()
+    out = {k: max(1, round(w * factors.get(k, 1))) for k, w in src.items()}
+    return WeightTable(out)
+
+
+def make_bias(level, strength: float = 1.0) -> None:
+    """Derive the max-win generation tables of a level from its own tables.
+
+    `strength` scales how far the weights are pushed toward wilds, high
+    multiplier values and extra scatters. Only weights change: the set of
+    possible symbols and values, and every rule, stay identical.
+    """
+    v = level.values
+    s = strength
+    level.bias_values = {
+        "mc": tilt(v["mc"], {k: 6 * s for k in v["mc"].as_dict() if k >= 25}),
+        "mw": tilt(v["mw"], {3: 2 * s, 5: 4 * s}),
+        "sticky_turns": v["sticky_turns"],  # a rule, never biased
+    }
+    boost = {"W": 1 + 0.6 * s, "MW": 1 + s, "SW": 1 + 0.5 * s, "EW": 1 + 0.5 * s, "MC": 1 + 0.5 * s}
+    level.bias_fill = tilt(level.fill, boost)
+    level.bias_refill = tilt(level.refill, boost)
+    sc = level.scatter_table
+    level.bias_scatter = tilt(sc, {k: (12 * s if k >= 2 else 1) for k in sc.as_dict()})
+    if level.crates:
+        level.crates["bias_mult"] = tilt(level.crates["mult"], {2: 3 * s, 3: 8 * s})
 
 
 def make_levels(intensity: int) -> dict:
@@ -167,7 +199,6 @@ def make_levels(intensity: int) -> dict:
         cascade="ladder", ladder=(1, 2, 3, 5, 10, 25),
         level_up_on=3, next_level="overclock",
         max_sticky=8, energy_every=4, energy_reward=("spins", 1),
-        bias_values=bias_values(), bias_scatter=V({0: 60, 2: 20, 3: 20}),
     )
     overclock = Level(
         key="overclock", cols=8, rows=8, spins=15,
@@ -179,7 +210,6 @@ def make_levels(intensity: int) -> dict:
         cascade="persistent", persistent_step=1, persistent_cap=30,
         level_up_on=3, next_level="collapse", level_up_spins=5,
         energy_every=5, energy_reward=("persistent", 1),
-        bias_values=bias_values(), bias_scatter=V({0: 60, 2: 20, 3: 20}),
     )
     breach.level_up_spins = 0
     collapse = Level(
@@ -203,7 +233,6 @@ def make_levels(intensity: int) -> dict:
             "transform_from": LOW_PICK,
             "transform_to": HIGH_PICK,
         },
-        bias_values=bias_values(),
     )
     protocol = Level(
         key="protocol", cols=10, rows=10, spins=10,
@@ -231,9 +260,11 @@ def make_levels(intensity: int) -> dict:
             "symbols": SYMBOL_PICK,
             "surge": 2,
         },
-        bias_values=bias_values(),
     )
-    return {"breach": breach, "overclock": overclock, "collapse": collapse, "protocol": protocol}
+    levels = {"breach": breach, "overclock": overclock, "collapse": collapse, "protocol": protocol}
+    for key, lvl in levels.items():
+        make_bias(lvl, 1.0 if key == "protocol" else BIAS_STRENGTH)
+    return levels
 
 
 def make_profile(key: str, intensity: int, fill_w: int, mc_w: int, sc: WeightTable, events: dict) -> Profile:

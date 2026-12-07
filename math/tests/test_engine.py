@@ -87,3 +87,22 @@ def test_events_are_json_serialisable_and_compact():
     res = play("dynamic", 3, {"scatters": 6})
     line = json.dumps({"id": 1, "events": res.events, "payoutMultiplier": res.payout})
     assert len(line) < 1024 * 1024  # 1 MiB per round limit of the official format
+
+
+def test_max_win_generation_bias_never_changes_the_rules():
+    """Bias tables (used only to generate 'wincap' books) keep the exact same
+    possible values and the same sticky-wild lifetime as the real tables."""
+    for prof in GAME.profiles.values():
+        for lvl in prof.levels.values():
+            assert set(lvl.bias_fill.keys) == set(lvl.fill.keys)
+            assert set(lvl.bias_refill.keys) == set(lvl.refill.keys)
+            assert set(lvl.bias_scatter.keys) == set(lvl.scatter_table.keys)
+            for key in ("mc", "mw"):
+                assert set(lvl.bias_values[key].keys) == set(lvl.values[key].keys)
+            assert lvl.bias_values["sticky_turns"] == lvl.values["sticky_turns"]
+
+
+def test_biased_books_are_valid_rounds():
+    for seed in range(4):
+        res = play("dynamic", seed, {"scatters": 5, "bias": True})
+        verify_events(res.events, WINCAP, res.payout)

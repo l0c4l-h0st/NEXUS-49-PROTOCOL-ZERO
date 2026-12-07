@@ -1,0 +1,674 @@
+{
+ "version": 1,
+ "maxWinX": 100000,
+ "minCluster": 5,
+ "tiers": [
+  "5",
+  "6",
+  "7",
+  "8",
+  "9",
+  "10",
+  "11",
+  "12",
+  "13",
+  "14",
+  "15+"
+ ],
+ "paytable": {
+  "L1": [
+   10,
+   10,
+   20,
+   20,
+   30,
+   40,
+   50,
+   70,
+   100,
+   150,
+   250
+  ],
+  "L2": [
+   10,
+   20,
+   20,
+   30,
+   40,
+   50,
+   70,
+   100,
+   150,
+   200,
+   300
+  ],
+  "L3": [
+   20,
+   20,
+   30,
+   40,
+   50,
+   70,
+   100,
+   150,
+   200,
+   300,
+   400
+  ],
+  "L4": [
+   20,
+   30,
+   40,
+   50,
+   70,
+   100,
+   150,
+   200,
+   300,
+   400,
+   500
+  ],
+  "L5": [
+   30,
+   40,
+   50,
+   70,
+   100,
+   150,
+   200,
+   300,
+   400,
+   500,
+   750
+  ],
+  "H1": [
+   40,
+   50,
+   70,
+   100,
+   150,
+   200,
+   300,
+   400,
+   600,
+   800,
+   1000
+  ],
+  "H2": [
+   50,
+   70,
+   100,
+   150,
+   200,
+   300,
+   400,
+   600,
+   800,
+   1000,
+   1500
+  ],
+  "H3": [
+   70,
+   100,
+   150,
+   200,
+   300,
+   400,
+   600,
+   800,
+   1000,
+   1500,
+   2000
+  ],
+  "H4": [
+   100,
+   150,
+   200,
+   300,
+   400,
+   600,
+   800,
+   1000,
+   1500,
+   2000,
+   3000
+  ],
+  "H5": [
+   150,
+   200,
+   300,
+   400,
+   600,
+   800,
+   1000,
+   1500,
+   2000,
+   3000,
+   5000
+  ]
+ },
+ "caps": {
+  "clusterMult": 50,
+  "coreMult": 1000,
+  "globalMult": 50,
+  "maxCascades": 100
+ },
+ "base": {
+  "cols": 7,
+  "rows": 7,
+  "symbols": [
+   "CR",
+   "EC",
+   "H1",
+   "H2",
+   "H3",
+   "H4",
+   "H5",
+   "L1",
+   "L2",
+   "L3",
+   "L4",
+   "L5",
+   "MC",
+   "MW",
+   "W",
+   "SC"
+  ],
+  "mcValues": [
+   2,
+   3,
+   5,
+   10,
+   25,
+   50,
+   100
+  ],
+  "mwValues": [
+   2,
+   3,
+   5
+  ],
+  "energyThresholds": {
+   "3": "SYSTEM_GLITCH",
+   "6": "DRONE_INTERVENTION",
+   "9": "POWER_SURGE"
+  },
+  "glitchWilds": 4,
+  "droneWilds": 2,
+  "surgeMult": 2,
+  "systemEvents": [
+   "DATA_CORRUPTION",
+   "SIGNAL_OVERRIDE"
+  ],
+  "overrideCounts": [
+   1,
+   2,
+   3
+  ]
+ },
+ "triggers": {
+  "3": "breach",
+  "4": "overclock",
+  "5": "collapse",
+  "6": "protocol"
+ },
+ "levels": {
+  "breach": {
+   "cols": 7,
+   "rows": 7,
+   "spins": 10,
+   "maxSpins": 60,
+   "cascade": "ladder",
+   "ladder": [
+    1,
+    2,
+    3,
+    5,
+    10,
+    25
+   ],
+   "persistentStep": null,
+   "persistentCap": null,
+   "retrigger": {
+    "2": 2,
+    "3": 4
+   },
+   "levelUpOn": 3,
+   "nextLevel": "overclock",
+   "levelUpSpins": 0,
+   "maxSticky": 8,
+   "stickyTurns": 3,
+   "mobileWilds": 0,
+   "energyEvery": 4,
+   "energyReward": [
+    "spins",
+    1
+   ],
+   "phases": [],
+   "symbols": [
+    "EC",
+    "H1",
+    "H2",
+    "H3",
+    "H4",
+    "H5",
+    "L3",
+    "L4",
+    "L5",
+    "MC",
+    "SW",
+    "W",
+    "SC"
+   ],
+   "mcValues": [
+    2,
+    3,
+    5,
+    10,
+    25,
+    50,
+    100
+   ],
+   "mwValues": [
+    2,
+    3,
+    5
+   ],
+   "crates": null,
+   "rewrite": null
+  },
+  "overclock": {
+   "cols": 8,
+   "rows": 8,
+   "spins": 15,
+   "maxSpins": 60,
+   "cascade": "persistent",
+   "ladder": null,
+   "persistentStep": 1,
+   "persistentCap": 30,
+   "retrigger": {
+    "2": 2,
+    "3": 4
+   },
+   "levelUpOn": 3,
+   "nextLevel": "collapse",
+   "levelUpSpins": 5,
+   "maxSticky": 8,
+   "stickyTurns": 3,
+   "mobileWilds": 0,
+   "energyEvery": 5,
+   "energyReward": [
+    "persistent",
+    1
+   ],
+   "phases": [],
+   "symbols": [
+    "EC",
+    "EW",
+    "H1",
+    "H2",
+    "H3",
+    "H4",
+    "H5",
+    "L1",
+    "L2",
+    "L3",
+    "L4",
+    "L5",
+    "MC",
+    "MW",
+    "W",
+    "SC"
+   ],
+   "mcValues": [
+    2,
+    3,
+    5,
+    10,
+    25,
+    50,
+    100
+   ],
+   "mwValues": [
+    2,
+    3,
+    5
+   ],
+   "crates": null,
+   "rewrite": null
+  },
+  "collapse": {
+   "cols": 9,
+   "rows": 9,
+   "spins": 20,
+   "maxSpins": 60,
+   "cascade": "none",
+   "ladder": null,
+   "persistentStep": null,
+   "persistentCap": null,
+   "retrigger": {
+    "2": 2,
+    "3": 4
+   },
+   "levelUpOn": null,
+   "nextLevel": null,
+   "levelUpSpins": 5,
+   "maxSticky": 6,
+   "stickyTurns": 3,
+   "mobileWilds": 1,
+   "energyEvery": 6,
+   "energyReward": [
+    "spins",
+    1
+   ],
+   "phases": [
+    {
+     "fromSpin": 1,
+     "name": "NETWORK FAILURE",
+     "globalMult": 1
+    },
+    {
+     "fromSpin": 8,
+     "name": "CORE DESTRUCTION",
+     "globalMult": 2
+    },
+    {
+     "fromSpin": 15,
+     "name": "TOTAL SHUTDOWN",
+     "globalMult": 3
+    }
+   ],
+   "symbols": [
+    "CR",
+    "EC",
+    "H1",
+    "H2",
+    "H3",
+    "H4",
+    "H5",
+    "L2",
+    "L3",
+    "L4",
+    "L5",
+    "MC",
+    "MW",
+    "SW",
+    "W",
+    "SC"
+   ],
+   "mcValues": [
+    2,
+    3,
+    5,
+    10,
+    25,
+    50,
+    100
+   ],
+   "mwValues": [
+    2,
+    3,
+    5
+   ],
+   "crates": {
+    "choices": 3,
+    "prizes": [
+     "mult",
+     "spins",
+     "transform",
+     "wilds"
+    ],
+    "multValues": [
+     1,
+     2,
+     3
+    ],
+    "spinValues": [
+     1,
+     2,
+     3
+    ],
+    "wildCounts": [
+     2,
+     3,
+     5
+    ]
+   },
+   "rewrite": null
+  },
+  "protocol": {
+   "cols": 10,
+   "rows": 10,
+   "spins": 10,
+   "maxSpins": 60,
+   "cascade": "persistent",
+   "ladder": null,
+   "persistentStep": 1,
+   "persistentCap": 50,
+   "retrigger": {
+    "2": 2,
+    "3": 3
+   },
+   "levelUpOn": null,
+   "nextLevel": null,
+   "levelUpSpins": 0,
+   "maxSticky": 8,
+   "stickyTurns": 2,
+   "mobileWilds": 2,
+   "energyEvery": 4,
+   "energyReward": [
+    "persistent",
+    1
+   ],
+   "phases": [],
+   "symbols": [
+    "CR",
+    "EC",
+    "EW",
+    "H1",
+    "H2",
+    "H3",
+    "H4",
+    "H5",
+    "L1",
+    "L2",
+    "L3",
+    "L4",
+    "L5",
+    "MC",
+    "MW",
+    "SW",
+    "W",
+    "SC"
+   ],
+   "mcValues": [
+    2,
+    3,
+    5,
+    10,
+    25,
+    50,
+    100,
+    250,
+    500
+   ],
+   "mwValues": [
+    2,
+    3,
+    5
+   ],
+   "crates": {
+    "choices": 3,
+    "prizes": [
+     "mult",
+     "spins",
+     "transform",
+     "wilds"
+    ],
+    "multValues": [
+     1,
+     2,
+     3
+    ],
+    "spinValues": [
+     1,
+     2,
+     3
+    ],
+    "wildCounts": [
+     3,
+     5,
+     8
+    ]
+   },
+   "rewrite": {
+    "sequences": [
+     "LOCKDOWN",
+     "ROW_SHIFT",
+     "ZERO_SURGE",
+     "ZONE_TRANSFORM"
+    ],
+    "zone": 3,
+    "surge": 2,
+    "lockSizes": [
+     2,
+     3
+    ]
+   }
+  }
+ },
+ "modes": [
+  {
+   "name": "stable",
+   "cost": 1.0,
+   "profile": "stable",
+   "buyLevel": null,
+   "boost": false,
+   "rtp": 0.9669899999533408,
+   "maxWinX": 100000,
+   "maxWinOneIn": 8456376,
+   "triggerOneIn": {
+    "breach": 201,
+    "overclock": 1204,
+    "collapse": 8026,
+    "protocol": 195652
+   },
+   "bonusOneIn": 168.3
+  },
+  {
+   "name": "dynamic",
+   "cost": 1.0,
+   "profile": "dynamic",
+   "buyLevel": null,
+   "boost": false,
+   "rtp": 0.9669899999616908,
+   "maxWinX": 100000,
+   "maxWinOneIn": 6641786,
+   "triggerOneIn": {
+    "breach": 271,
+    "overclock": 1626,
+    "collapse": 10834,
+    "protocol": 146341
+   },
+   "bonusOneIn": 227.0
+  },
+  {
+   "name": "chaos",
+   "cost": 1.0,
+   "profile": "chaos",
+   "buyLevel": null,
+   "boost": false,
+   "rtp": 0.966989999978165,
+   "maxWinX": 100000,
+   "maxWinOneIn": 5121951,
+   "triggerOneIn": {
+    "breach": 301,
+    "overclock": 1805,
+    "collapse": 12038,
+    "protocol": 98361
+   },
+   "bonusOneIn": 251.9
+  },
+  {
+   "name": "stable_boost",
+   "cost": 3.0,
+   "profile": "stable",
+   "buyLevel": null,
+   "boost": true,
+   "rtp": 0.9669899999908191,
+   "maxWinX": 100000,
+   "maxWinOneIn": 2987764,
+   "triggerOneIn": {
+    "breach": 44,
+    "overclock": 262,
+    "collapse": 1743,
+    "protocol": 195652
+   },
+   "bonusOneIn": 36.6
+  },
+  {
+   "name": "dynamic_boost",
+   "cost": 3.0,
+   "profile": "dynamic",
+   "buyLevel": null,
+   "boost": true,
+   "rtp": 0.9669899999885366,
+   "maxWinX": 100000,
+   "maxWinOneIn": 2432921,
+   "triggerOneIn": {
+    "breach": 55,
+    "overclock": 333,
+    "collapse": 2218,
+    "protocol": 146341
+   },
+   "bonusOneIn": 46.5
+  },
+  {
+   "name": "chaos_boost",
+   "cost": 3.0,
+   "profile": "chaos",
+   "buyLevel": null,
+   "boost": true,
+   "rtp": 0.9669899999867541,
+   "maxWinX": 100000,
+   "maxWinOneIn": 1819127,
+   "triggerOneIn": {
+    "breach": 65,
+    "overclock": 390,
+    "collapse": 2603,
+    "protocol": 98361
+   },
+   "bonusOneIn": 54.6
+  },
+  {
+   "name": "breach",
+   "cost": 74,
+   "profile": "dynamic",
+   "buyLevel": "breach",
+   "boost": false,
+   "rtp": 0.9669899999997399,
+   "maxWinX": 100000,
+   "maxWinOneIn": 73039
+  },
+  {
+   "name": "overclock",
+   "cost": 261,
+   "profile": "dynamic",
+   "buyLevel": "overclock",
+   "boost": false,
+   "rtp": 0.9669899999999602,
+   "maxWinX": 100000,
+   "maxWinOneIn": 52263
+  },
+  {
+   "name": "collapse",
+   "cost": 780,
+   "profile": "dynamic",
+   "buyLevel": "collapse",
+   "boost": false,
+   "rtp": 0.9669899999999775,
+   "maxWinX": 100000,
+   "maxWinOneIn": 73644
+  }
+ ]
+}

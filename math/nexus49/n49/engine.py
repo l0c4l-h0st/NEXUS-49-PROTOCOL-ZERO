@@ -353,7 +353,8 @@ class Engine:
         prize = {"type": prize_type}
         changes = []
         if prize_type == "mult":
-            value = lvl.crates["mult"].draw(self.rng)
+            table = lvl.crates["bias_mult"] if bonus.bias and "bias_mult" in lvl.crates else lvl.crates["mult"]
+            value = table.draw(self.rng)
             prize["value"] = value
             if lvl.cascade == "persistent":
                 bonus.persistent_mult = min(bonus.persistent_mult + value, lvl.persistent_cap)
@@ -363,8 +364,9 @@ class Engine:
                 prize["target"] = "global"
         elif prize_type == "spins":
             value = lvl.crates["spins"].draw(self.rng)
-            prize["value"] = value
+            before = bonus.spins_total
             bonus.spins_total = min(bonus.spins_total + value, lvl.max_spins)
+            prize["value"] = bonus.spins_total - before  # what is really added (max spins rule)
         elif prize_type == "wilds":
             n = lvl.crates["wilds"].draw(self.rng)
             cands = [p for p in g.positions() if g.get(*p).is_paying]
@@ -436,7 +438,8 @@ class Engine:
         k = scatter_table.draw(self.rng)
         sc_pos = set(sample_without_replacement(self.rng, free, k))
         self._pending_sticky = 0
-        draw = self.drawer(lvl.fill, values, st)
+        biased = st.bias and lvl.bias_fill is not None
+        draw = self.drawer(lvl.bias_fill if biased else lvl.fill, values, st)
         for p in free:
             g.set(*p, Cell(SCATTER) if p in sc_pos else draw())
         self.register_fixed(g, st)
@@ -459,7 +462,8 @@ class Engine:
             ctx = SpinContext("persistent", persistent=st, global_mult=self.global_mult(st))
         else:
             ctx = SpinContext("none", global_mult=self.global_mult(st))
-        spin_base = self.cascade(g, ctx, lvl.refill, values, st, on_energy, base_total=self.total)
+        refill = lvl.bias_refill if biased else lvl.refill
+        spin_base = self.cascade(g, ctx, refill, values, st, on_energy, base_total=self.total)
         spin_win = self.finish_spin(g, spin_base, self.global_mult(st), ctx_total=self.total)
         self.total += spin_win
         self.check_cap(self.total)
