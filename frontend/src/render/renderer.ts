@@ -6,13 +6,14 @@
  * page behind it (App.svelte). Illustrated art (art.ts) is used once loaded;
  * until then, or if it fails, the procedural drawings are shown.
  */
-import { Application, Container, Graphics, Sprite, Text, type Texture, type Ticker } from 'pixi.js';
+import { Application, Container, Graphics, Rectangle, Sprite, Texture, type Ticker } from 'pixi.js';
 import type { Board } from '../lib/game/board';
 import { parseToken, token } from '../lib/game/board';
 import type { ClusterWin, Pos } from '../lib/game/events';
 import { C, THEMES, type LevelTheme } from './palette';
 import { SYMBOL_INFO, SymbolTextures } from './symbols';
 import { loadCoreArt, loadFxArt, loadPzSymbols, type ArtLevel, type BoardArt, type FxArt } from './art';
+import { loopLength, outlineLoops, partialLoop, roundedLoop, type Pt } from './outline';
 
 export interface Motion {
   /** 1 = normal, 2 = turbo, 4 = super turbo */
@@ -27,6 +28,23 @@ export interface Motion {
 export type Fx = 'drone' | 'lock' | 'shift' | 'rewrite' | 'surge' | 'sixth' | 'chain' | 'energy';
 
 const ease = (t: number) => 1 - Math.pow(1 - t, 3);
+const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
+/** Blend two 0xRRGGBB colours. */
+const mix = (a: number, b: number, k: number) => {
+  const ch = (sh: number) => Math.round(((a >> sh) & 255) * (1 - k) + ((b >> sh) & 255) * k) << sh;
+  return ch(16) | ch(8) | ch(0);
+};
+
+/** Sounds and other side effects the board asks for while it animates. */
+export interface BoardHooks {
+  /** a column of the new board has landed (scatter: it holds a ZERO KEY) */
+  land?: (col: number, scatter: boolean) => void;
+  /** the remaining columns slow down: one scatter short of a bonus */
+  tension?: () => void;
+}
+
+/** Drop timings (ms, before the speed setting). */
+const DROP = { stagger: 70, fall: 360, bounce: 150, tenseGap: 300, tenseFall: 640 };
 
 // grid_frame_*.webp: the transparent opening spans 62..961 of 1024 px
 const FRAME_IN = 62 / 1024;
@@ -43,6 +61,8 @@ export class GridRenderer {
   /** Clips the symbols to the grid: new symbols drop in from behind the frame's top edge. */
   private gridMask = new Graphics();
   private fx = new Container();
+  /** effects drawn behind the symbols (glow of the keys during the tension) */
+  private under = new Container();
   private textLayer = new Container();
   private sprites: Sprite[][] = [];
   private cellSprites: Sprite[] = [];
@@ -61,6 +81,9 @@ export class GridRenderer {
   private host: HTMLElement | null = null;
   private resizeObs: ResizeObserver | null = null;
   ready = false;
+  hooks: BoardHooks = {};
+  /** sub-textures of each symbol texture, for the pixel dissolve */
+  private pieces = new WeakMap<Texture, Texture[]>();
 
   constructor(public motion: Motion) {}
 
@@ -85,7 +108,7 @@ export class GridRenderer {
       this.boardArt = core.board;
     }
     this.frame.visible = false;
-    this.stage.addChild(this.bg, this.cellLayer, this.frame, this.gridLayer, this.gridMask, this.fx, this.textLayer);
+    this.stage.addChild(this.bg, this.cellLayer, this.frame, this.under, this.gridLayer, this.gridMask, this.fx, this.textLayer);
     this.gridLayer.mask = this.gridMask;
     this.app.stage.addChild(this.stage);
     // Pixi's resizeTo only follows window resizes; the stage also changes size
@@ -110,7 +133,8 @@ export class GridRenderer {
   }
 
   // ------------------------------------------------------------------ timing
-  private dur(ms: number) {
+  /** Real duration of an animation of `ms` at the current speed (0 while skipping). */
+  dur(ms: number) {
     if (this.motion.skipping()) return 0;
     const d = ms / Math.max(1, this.motion.speed);
     return this.motion.reducedMotion ? Math.min(d, 120) : d;
@@ -218,6 +242,18 @@ export class GridRenderer {
     return { x: this.ox + (c + 0.5) * this.cell, y: this.oy + (r + 0.5) * this.cell };
   }
 
+  /** Page coordinates (CSS px) of a cell's centre, for the overlays drawn by the page. */
+  pagePoint(c: number, r: number) {
+    const rect = this.app.canvas.getBoundingClientRect();
+    const p = this.center(c, r);
+    return { x: rect.left + p.x, y: rect.top + p.y };
+  }
+
+  /** Size of a cell in CSS px. */
+  get cellSize() {
+    return this.cell;
+  }
+
   private symScale() {
     return (this.cell * 0.9) / this.textures.size;
   }
@@ -298,25 +334,147 @@ export class GridRenderer {
       }
   }
 
-  /** New board falls in column by column. */
-  async reveal(board: Board) {
+  /**
+   * The board on screen falls out of the grid, then the new board drops in
+   * column by column and each column lands with a small bounce. With
+   * `anticipate` (first board of a base game spin), once two ZERO KEYS have
+   * landed the remaining columns slow down and the keys glow: one more starts a bonus.
+   */
+  async reveal(board: Board, anticipate = false) {
     if (!this.ready) return;
+    this.clearFx();
+    await this.dropOut();
     this.setBoard(board);
-    if (this.motion.reducedMotion) {
+    const cols = board.cols;
+    const rows = board.rows;
+    const scatterCols = board.cells.map((col) => col.filter((cell) => cell.s === 'SC').length);
+    if (this.motion.reducedMotion || this.dur(DROP.fall) === 0) {
+      scatterCols.forEach((n, c) => this.hooks.land?.(c, n > 0));
       await this.tween(150, (t) => this.forEachSprite((sp) => (sp.alpha = t)));
       return;
     }
-    const drop = this.cell * board.rows;
-    const targets = this.sprites.map((col, c) => col.map((_sp, r) => this.center(c, r).y));
-    await this.tween(420 + board.cols * 40, (t) => {
-      for (let c = 0; c < board.cols; c++) {
-        const local = Math.min(1, Math.max(0, (t * (1 + board.cols * 0.12) - c * 0.12)));
-        for (let r = 0; r < board.rows; r++) {
-          const sp = this.sprites[c][r];
-          sp.y = targets[c][r] - drop * (1 - ease(local));
-          sp.alpha = local > 0 ? 1 : 0;
+    // timeline (ms at speed 1): start and fall time of every column
+    let tenseFrom = cols;
+    if (anticipate) {
+      let n = 0;
+      for (let c = 0; c < cols - 1; c++) {
+        n += scatterCols[c];
+        if (n >= 2) {
+          tenseFrom = c + 1;
+          break;
         }
       }
+    }
+    const start: number[] = [];
+    const fall: number[] = [];
+    for (let c = 0; c < cols; c++) {
+      if (c < tenseFrom) {
+        start.push(c * DROP.stagger);
+        fall.push(DROP.fall);
+      } else {
+        start.push(start[c - 1] + fall[c - 1] + DROP.tenseGap);
+        fall.push(DROP.tenseFall);
+      }
+    }
+    const total = start[cols - 1] + fall[cols - 1] + DROP.bounce;
+    const drop = this.cell * (rows + 0.5);
+    const targets = this.sprites.map((col, c) => col.map((_sp, r) => this.center(c, r).y));
+    const s = this.symScale();
+    // tension: a light beam on every column still to come, the landed keys glow
+    const beams: Graphics[] = [];
+    const glows: { sp: Sprite; c: number }[] = [];
+    if (tenseFrom < cols) {
+      for (let c = tenseFrom; c < cols; c++) {
+        // a beam brighter at the top, with bright edges
+        const g = new Graphics();
+        const x = this.ox + c * this.cell + 2;
+        const w = this.cell - 4;
+        const bands = 10;
+        const bh = (this.cell * rows) / bands;
+        for (let i = 0; i < bands; i++) g.rect(x, this.oy + i * bh, w, bh + 0.5).fill({ color: C.lime, alpha: 0.26 * (1 - i / bands) + 0.03 });
+        g.rect(x, this.oy, 2, this.cell * rows).fill({ color: C.lime, alpha: 0.5 });
+        g.rect(x + w - 2, this.oy, 2, this.cell * rows).fill({ color: C.lime, alpha: 0.5 });
+        g.alpha = 0;
+        g.blendMode = 'add';
+        this.fx.addChild(g);
+        beams.push(g);
+      }
+      board.cells.forEach((col, c) =>
+        col.forEach((cell, r) => {
+          if (cell.s !== 'SC') return;
+          const p = this.center(c, r);
+          const sp = this.fxArt?.halo
+            ? this.addSprite(this.fxArt.halo, p.x, p.y, this.cell * 1.8, C.lime)
+            : (() => {
+                const g = new Sprite(Texture.WHITE);
+                g.anchor.set(0.5);
+                g.position.set(p.x, p.y);
+                g.width = g.height = this.cell;
+                g.tint = C.lime;
+                g.blendMode = 'add';
+                this.fx.addChild(g);
+                return g;
+              })();
+          sp.alpha = 0;
+          glows.push({ sp, c });
+        }),
+      );
+      for (const gl of glows) this.under.addChild(gl.sp); // the glow sits behind the symbols
+    }
+    const landed = new Set<number>();
+    let tense = false;
+    await this.tween(total, (t) => {
+      const now = t * total;
+      for (let c = 0; c < cols; c++) {
+        const u = clamp01((now - start[c]) / fall[c]);
+        const v = clamp01((now - start[c] - fall[c]) / DROP.bounce);
+        const hop = v > 0 && v < 1 ? this.cell * 0.09 * Math.sin(Math.PI * v) : 0;
+        const squash = v > 0 ? Math.max(0, 1 - v / 0.35) : 0;
+        for (let r = 0; r < rows; r++) {
+          const sp = this.sprites[c][r];
+          sp.y = targets[c][r] - drop * (1 - u * u) - hop;
+          sp.scale.set(s * (1 + 0.06 * squash), s * (1 - 0.08 * squash));
+        }
+        if (u >= 1 && !landed.has(c)) {
+          landed.add(c);
+          this.hooks.land?.(c, scatterCols[c] > 0);
+        }
+      }
+      if (tenseFrom < cols) {
+        const on = now >= start[tenseFrom - 1] + fall[tenseFrom - 1];
+        if (on && !tense) {
+          tense = true;
+          this.hooks.tension?.();
+        }
+        const breathe = 0.65 + 0.35 * Math.sin(now / 140);
+        beams.forEach((g, i) => {
+          const c = tenseFrom + i;
+          g.alpha = on && !landed.has(c) ? breathe : Math.max(0, g.alpha - 0.08);
+        });
+        for (const gl of glows) gl.sp.alpha = on && landed.has(gl.c) ? 0.9 * breathe : 0;
+      }
+    });
+    this.forEachSprite((sp, c, r) => this.place(sp, c, r));
+    if (glows.length) {
+      await this.tween(220, (t) => glows.forEach((gl) => (gl.sp.alpha *= 1 - t)));
+    }
+    for (const b of beams) b.destroy();
+    for (const gl of glows) gl.sp.destroy();
+  }
+
+  /** The symbols on screen fall out through the bottom of the grid. */
+  private async dropOut() {
+    if (!this.sprites.length || this.motion.reducedMotion || this.dur(300) === 0) return;
+    const cols = this.sprites.length;
+    const total = 300 + cols * 25;
+    const y0 = this.sprites.map((col) => col.map((sp) => sp.y));
+    const d = this.cell * (this.rows + 1);
+    await this.tween(total, (t) => {
+      const now = t * total;
+      this.forEachSprite((sp, c, r) => {
+        const u = clamp01((now - c * 25) / 300);
+        sp.y = y0[c][r] + d * u * u;
+      });
     });
   }
 
@@ -326,6 +484,7 @@ export class GridRenderer {
 
   clearFx() {
     for (const ch of this.fx.removeChildren()) ch.destroy({ children: true });
+    for (const ch of this.under.removeChildren()) ch.destroy({ children: true });
     for (const ch of this.textLayer.removeChildren()) ch.destroy({ children: true });
     this.forEachSprite((sp) => {
       sp.alpha = 1;
@@ -363,17 +522,22 @@ export class GridRenderer {
     return sp;
   }
 
-  /** Highlight winning clusters and show the amount of each one. */
-  async showWins(wins: ClusterWin[], fmt: (amount: number) => string) {
-    if (!this.ready) return;
+  /**
+   * Winning clusters: the rest of the board dims, the winners light up in
+   * their colour and a contour traces itself around the shape of each
+   * cluster. The amounts are shown by the page (presenter).
+   */
+  async showWins(wins: ClusterWin[]) {
+    if (!this.ready || !wins.length) return;
     const lit = new Set<string>();
-    const g = new Graphics();
-    const glow = new Container();
-    this.fx.addChild(glow, g);
     for (const w of wins) for (const [c, r] of w.positions) lit.add(`${c},${r}`);
-    this.forEachSprite((sp, c, r) => {
-      if (!lit.has(`${c},${r}`)) sp.alpha = 0.32;
-    });
+    const glow = new Container();
+    const halo = new Graphics();
+    const line = new Graphics();
+    const head = new Graphics();
+    halo.blendMode = 'add';
+    head.blendMode = 'add';
+    this.fx.addChild(glow, halo, line, head);
     // illustrated glow: the symbol's emissive mask, additive, in the symbol's colour
     for (const key of lit) {
       const [c, r] = key.split(',').map(Number);
@@ -389,86 +553,83 @@ export class GridRenderer {
       sp.tint = SYMBOL_INFO[parseToken(tok!).s]?.color ?? this.theme.accent;
       glow.addChild(sp);
     }
-    for (const w of wins) {
-      for (const [c, r] of w.positions) {
-        const p = this.center(c, r);
-        g.roundRect(p.x - this.cell / 2 + 3, p.y - this.cell / 2 + 3, this.cell - 6, this.cell - 6, 8).stroke({
-          color: this.theme.accent,
-          width: glow.children.length ? 2 : 3,
-        });
-      }
-      const cx = w.positions.reduce((a, [c]) => a + c, 0) / w.positions.length;
-      const cy = w.positions.reduce((a, [, r]) => a + r, 0) / w.positions.length;
-      const p = { x: this.ox + (cx + 0.5) * this.cell, y: this.oy + (cy + 0.5) * this.cell };
-      const mult = w.clusterMult * w.cascadeMult > 1 ? `  ×${w.clusterMult * w.cascadeMult}` : '';
-      this.floatText(`${fmt(w.win)}${mult}`, p.x, p.y, C.white, Math.max(14, this.cell * 0.32));
-    }
-    await this.tween(650, (t) => {
-      // one smooth rise and fall per highlight, whatever the speed: no strobing in turbo
-      const a = this.motion.reducedFlash ? 1 : 0.55 + 0.45 * Math.sin(t * Math.PI);
-      g.alpha = a;
-      glow.alpha = this.motion.reducedFlash ? 0.6 : 0.35 + 0.65 * Math.sin(t * Math.PI);
+    glow.alpha = 0;
+    const s = this.cell;
+    const shapes = wins.map((w) => {
+      const color = SYMBOL_INFO[w.symbol]?.color ?? this.theme.accent;
+      const loops = outlineLoops(w.positions).map((loop) =>
+        roundedLoop(
+          loop.map((p) => ({ x: this.ox + p.x * s, y: this.oy + p.y * s })),
+          s * 0.06,
+          s * 0.24,
+        ),
+      );
+      return { color, loops: loops.map((pts) => ({ pts, len: loopLength(pts) })) };
     });
+    const width = Math.max(2, s * 0.05);
+    const draw = (k: number) => {
+      halo.clear();
+      line.clear();
+      head.clear();
+      for (const sh of shapes)
+        for (const lp of sh.loops) {
+          const part = k >= 1 ? { pts: lp.pts, head: lp.pts[0] } : partialLoop(lp.pts, lp.len * k);
+          const path = (g: Graphics) => {
+            g.moveTo(part.pts[0].x, part.pts[0].y);
+            for (let i = 1; i < part.pts.length; i++) g.lineTo(part.pts[i].x, part.pts[i].y);
+            if (k >= 1) g.closePath();
+          };
+          path(halo);
+          halo.stroke({ color: sh.color, width: width * 4, alpha: 0.28, join: 'round', cap: 'round' });
+          path(line);
+          line.stroke({ color: mix(sh.color, 0xffffff, 0.45), width, join: 'round', cap: 'round' });
+          if (k < 1) head.circle(part.head.x, part.head.y, width * 2.2).fill({ color: 0xffffff, alpha: 0.9 });
+        }
+    };
+    const dimTo = this.motion.reducedFlash ? 0.45 : 0.32;
+    await this.tween(360, (t) => {
+      const e = ease(t);
+      this.forEachSprite((sp, c, r) => {
+        if (!lit.has(`${c},${r}`)) sp.alpha = 1 - (1 - dimTo) * e;
+      });
+      glow.alpha = (this.motion.reducedFlash ? 0.5 : 0.85) * e;
+      draw(this.motion.reducedMotion ? 1 : e);
+    });
+    draw(1);
   }
 
-  floatText(text: string, x: number, y: number, color: number, size: number) {
-    const t = new Text({
-      text,
-      style: {
-        fontFamily: 'Orbitron, sans-serif',
-        fontSize: size,
-        fontWeight: '900',
-        fill: color,
-        stroke: { color: 0x000000, width: Math.max(3, size / 5) },
-      },
-    });
-    t.anchor.set(0.5);
-    t.position.set(x, y);
-    this.textLayer.addChild(t);
-    return t;
+  /** The k x k pieces of a symbol texture (cached), for the pixel dissolve. */
+  private piecesOf(tex: Texture, k: number): Texture[] {
+    let arr = this.pieces.get(tex);
+    if (arr) return arr;
+    const f = tex.frame;
+    const w = f.width / k;
+    const h = f.height / k;
+    arr = [];
+    for (let j = 0; j < k; j++)
+      for (let i = 0; i < k; i++) arr.push(new Texture({ source: tex.source, frame: new Rectangle(f.x + i * w, f.y + j * h, w, h) }));
+    this.pieces.set(tex, arr);
+    return arr;
   }
 
-  /** Winning cells vanish, survivors fall, new cells drop from the top. */
+  /**
+   * Winning symbols glitch and break up into pixels that drift away (digital
+   * dissolve); then the survivors fall and new symbols drop in, each landing
+   * with a small bounce.
+   */
   async tumble(removed: Pos[], after: Board, origin: number[][]) {
     if (!this.ready) return;
-    const gone = new Set(removed.map(([c, r]) => `${c},${r}`));
-    // shards burst out of the removed cells
-    const shards: { sp: Sprite; x: number; y: number; dx: number; dy: number; spin: number }[] = [];
-    const parts = this.fxArt?.particles;
-    if (parts?.length && !this.motion.reducedMotion) {
-      for (const [c, r] of removed) {
-        const p = this.center(c, r);
-        const color = SYMBOL_INFO[parseToken(this.toks[c]?.[r] ?? '').s]?.color ?? this.theme.accent;
-        for (let i = 0; i < 3; i++) {
-          const sp = this.addSprite(parts[Math.floor(Math.random() * parts.length)], p.x, p.y, this.cell * 0.5, color);
-          const a = Math.random() * Math.PI * 2;
-          const d = this.cell * (0.5 + Math.random() * 0.5);
-          shards.push({ sp, x: p.x, y: p.y, dx: Math.cos(a) * d, dy: Math.sin(a) * d, spin: (Math.random() - 0.5) * 4 });
-        }
-      }
-    }
-    await this.tween(260, (t) => {
-      this.forEachSprite((sp, c, r) => {
-        if (gone.has(`${c},${r}`)) {
-          sp.alpha = 1 - t;
-          sp.scale.set(this.symScale() * (1 + 0.3 * t));
-        }
-      });
-      const e = ease(t);
-      for (const s of shards) {
-        s.sp.position.set(s.x + s.dx * e, s.y + s.dy * e);
-        s.sp.rotation = s.spin * t;
-        s.sp.alpha = 1 - t;
-      }
-    });
+    await this.dissolve(removed);
     for (const ch of this.textLayer.removeChildren()) ch.destroy({ children: true });
     for (const ch of this.fx.removeChildren()) ch.destroy({ children: true });
     // New layout: sprite (c, r) shows after.cells[c][r], starting from its origin row.
     const startY: number[][] = [];
+    const dist: number[][] = [];
     for (let c = 0; c < after.cols; c++) {
       let fresh = 0;
       const newCount = origin[c].filter((o) => o < 0).length;
       startY.push([]);
+      dist.push([]);
       for (let r = 0; r < after.rows; r++) {
         const sp = this.sprites[c][r];
         this.setCell(c, r, token(after.cells[c][r]));
@@ -478,15 +639,133 @@ export class GridRenderer {
         const o = origin[c][r];
         const from = o >= 0 ? o : -(newCount - fresh++);
         startY[c].push(this.center(c, from).y);
+        dist[c].push(r - from);
       }
     }
     if (this.motion.reducedMotion) return;
-    await this.tween(380, (t) =>
+    // fall time grows with the height, like a real fall
+    const stagger = 35;
+    const fallOf = (d: number) => 190 + 120 * Math.sqrt(d);
+    const bounce = 140;
+    let total = 0;
+    for (let c = 0; c < after.cols; c++)
+      for (let r = 0; r < after.rows; r++) if (dist[c][r] > 0) total = Math.max(total, c * stagger + fallOf(dist[c][r]) + bounce);
+    if (total === 0) return;
+    const s = this.symScale();
+    await this.tween(total, (t) => {
+      const now = t * total;
       this.forEachSprite((sp, c, r) => {
+        const d = dist[c][r];
+        if (d <= 0) return;
+        const f = fallOf(d);
+        const u = clamp01((now - c * stagger) / f);
+        const v = clamp01((now - c * stagger - f) / bounce);
         const target = this.center(c, r).y;
-        sp.y = startY[c][r] + (target - startY[c][r]) * ease(t);
-      }),
-    );
+        const hop = v > 0 && v < 1 ? this.cell * 0.07 * Math.min(1, d / 2) * Math.sin(Math.PI * v) : 0;
+        const squash = v > 0 ? Math.max(0, 1 - v / 0.35) : 0;
+        sp.y = startY[c][r] + (target - startY[c][r]) * u * u - hop;
+        sp.scale.set(s * (1 + 0.05 * squash), s * (1 - 0.07 * squash));
+      });
+    });
+    this.forEachSprite((sp, c, r) => this.place(sp, c, r));
+  }
+
+  /** Digital dissolve of the removed cells: a short glitch, then the symbol breaks into drifting pixels. */
+  private async dissolve(removed: Pos[]) {
+    const fading = [...this.fx.children, ...this.textLayer.children];
+    const fadeFrom = fading.map((ch) => ch.alpha);
+    if (this.motion.reducedMotion || this.dur(480) === 0) {
+      await this.tween(120, (t) => {
+        for (const [c, r] of removed) this.sprites[c][r].alpha = 1 - t;
+        fading.forEach((ch, i) => (ch.alpha = fadeFrom[i] * (1 - t)));
+      });
+      return;
+    }
+    const k = 8;
+    const s = this.symScale();
+    const size = this.textures.size * s;
+    const layer = new Container();
+    const split = new Container();
+    split.blendMode = 'add';
+    this.fx.addChild(split, layer);
+    const q = size / k / 2; // the pixels move on a coarse grid: a stepped, digital drift
+    type Piece = { sp: Sprite; x: number; y: number; dx: number; dy: number; delay: number };
+    const pieces: Piece[] = [];
+    const ghosts: { sp: Sprite; x: number; y: number }[] = [];
+    for (const [c, r] of removed) {
+      const src = this.sprites[c][r];
+      const tok = this.toks[c][r];
+      const color = SYMBOL_INFO[parseToken(tok).s]?.color ?? this.theme.accent;
+      const p = this.center(c, r);
+      // red and cyan copies for the glitch (chromatic split)
+      for (const tint of [0xff2a6d, 0x00e5ff]) {
+        const g = new Sprite(src.texture);
+        g.anchor.set(0.5);
+        g.position.set(p.x, p.y);
+        g.scale.set(s);
+        g.tint = tint;
+        g.alpha = 0;
+        split.addChild(g);
+        ghosts.push({ sp: g, x: p.x, y: p.y });
+      }
+      const texs = this.piecesOf(src.texture, k);
+      for (let j = 0; j < k; j++)
+        for (let i = 0; i < k; i++) {
+          const sp = new Sprite(texs[j * k + i]);
+          sp.anchor.set(0.5);
+          const x = p.x + ((i + 0.5) / k - 0.5) * size;
+          const y = p.y + ((j + 0.5) / k - 0.5) * size;
+          sp.position.set(x, y);
+          sp.scale.set(s);
+          sp.visible = false;
+          sp.tint = Math.random() < 0.3 ? color : 0xffffff;
+          layer.addChild(sp);
+          pieces.push({
+            sp,
+            x,
+            y,
+            dx: (Math.random() - 0.5) * this.cell * 0.6,
+            dy: -this.cell * (0.15 + Math.random() * 0.45),
+            // a sweep from the top of the symbol, with noise
+            delay: 0.32 * Math.random() + 0.16 * (j / k),
+          });
+        }
+    }
+    const glitchEnd = 0.2;
+    let broken = false;
+    await this.tween(480, (t) => {
+      fading.forEach((ch, i) => (ch.alpha = fadeFrom[i] * (1 - clamp01(t / 0.4))));
+      if (t < glitchEnd) {
+        const jitter = this.cell * 0.05;
+        for (const [c, r] of removed) {
+          const sp = this.sprites[c][r];
+          sp.x = this.center(c, r).x + (Math.random() - 0.5) * jitter;
+        }
+        ghosts.forEach((g, i) => {
+          g.sp.alpha = this.motion.reducedFlash ? 0.25 : 0.6;
+          g.sp.x = g.x + (i % 2 ? 1 : -1) * this.cell * (0.03 + Math.random() * 0.03);
+        });
+        return;
+      }
+      if (!broken) {
+        broken = true;
+        for (const [c, r] of removed) this.sprites[c][r].alpha = 0;
+        for (const g of ghosts) g.sp.visible = false;
+        for (const pc of pieces) pc.sp.visible = true;
+      }
+      const tt = (t - glitchEnd) / (1 - glitchEnd);
+      for (const pc of pieces) {
+        const u = clamp01((tt - pc.delay) / (1 - 0.48));
+        const e = ease(u);
+        pc.sp.x = pc.x + Math.round((pc.dx * e) / q) * q;
+        pc.sp.y = pc.y + Math.round((pc.dy * e) / q) * q;
+        pc.sp.scale.set(s * (1 - 0.55 * u));
+        pc.sp.alpha = 1 - u * u;
+      }
+    });
+    for (const [c, r] of removed) this.sprites[c][r].alpha = 0;
+    split.destroy({ children: true });
+    layer.destroy({ children: true });
   }
 
   /** Cells change symbol (wild placement, transformation, crate reveal...). */
@@ -520,9 +799,13 @@ export class GridRenderer {
         for (const sp of extra) sp.alpha = t;
       });
       for (const [c, r] of cells) this.setCell(c, r, token(after.cells[c][r]));
-      await this.tween(260, (t) => {
+      // the new symbol pops once as the flash fades
+      const s = this.symScale();
+      await this.tween(300, (t) => {
         g.alpha = 1 - t;
         for (const sp of extra) sp.alpha = 1 - t;
+        const k = this.motion.reducedMotion ? 1 : 1 + 0.14 * Math.sin(Math.PI * t);
+        for (const [c, r] of cells) this.sprites[c][r].scale.set(s * k);
       });
     };
     await Promise.all([flash(), fx === 'drone' ? this.flyDrone() : Promise.resolve()]);
@@ -583,16 +866,6 @@ export class GridRenderer {
     sixth?.destroy();
   }
 
-  async shake(strength = 6) {
-    if (!this.ready || this.motion.reducedMotion) return;
-    await this.tween(300, (t) => {
-      const a = strength * (1 - t);
-      this.stage.position.set((Math.random() - 0.5) * a, (Math.random() - 0.5) * a);
-    });
-    this.stage.position.set(0, 0);
-  }
-
-  /** Full-screen colour wash for level transitions (replaced by a fade when flashes are reduced). */
   /** The board's outer bounds: the illustrated frame when shown, else the grid. */
   private boardBounds() {
     if (this.frame.visible) {

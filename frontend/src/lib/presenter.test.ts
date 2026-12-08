@@ -72,3 +72,64 @@ describe('encrypted crate presenter', () => {
     expect(ui.crate).toBeNull();
   });
 });
+
+describe('bonus cards and big wins', () => {
+  const motionRenderer = { wait: async () => {}, motion: { speed: 1 } } as unknown as GridRenderer;
+  const info = { kind: 'intro', level: 'breach', spins: 10, purchased: false } as const;
+
+  afterEach(() => {
+    vi.useRealTimers();
+    ui.card = null;
+    ui.bigWin = null;
+    ui.autoCrate = false;
+  });
+
+  it('a card waits for the player', async () => {
+    vi.useFakeTimers();
+    const p = createPresenter(motionRenderer, String, () => false);
+    let done = false;
+    p.card(info).then(() => (done = true));
+    await vi.advanceTimersByTimeAsync(10000);
+    expect(done).toBe(false);
+    expect(ui.card?.autoMs).toBeNull();
+    ui.card!.resolve();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(done).toBe(true);
+    expect(ui.card).toBeNull();
+  });
+
+  it('a card continues by itself in turbo, autoplay and replay', async () => {
+    vi.useFakeTimers();
+    ui.autoCrate = true;
+    const p = createPresenter(motionRenderer, String, () => false);
+    let done = false;
+    p.card(info).then(() => (done = true));
+    expect(ui.card?.autoMs).toBeGreaterThan(0);
+    await vi.advanceTimersByTimeAsync(ui.card!.autoMs! + 200);
+    expect(done).toBe(true);
+  });
+
+  it('SKIP closes a card', async () => {
+    vi.useFakeTimers();
+    let skip = false;
+    const p = createPresenter(motionRenderer, String, () => skip);
+    let done = false;
+    p.card(info).then(() => (done = true));
+    skip = true;
+    await vi.advanceTimersByTimeAsync(200);
+    expect(done).toBe(true);
+  });
+
+  it('only wins of 20x and more are celebrated', async () => {
+    const p = createPresenter(motionRenderer, String, () => false);
+    await p.bigWin(1999);
+    expect(ui.bigWin).toBeNull();
+    let done = false;
+    p.bigWin(2000).then(() => (done = true));
+    expect(ui.bigWin?.amount).toBe(2000);
+    ui.bigWin!.resolve();
+    await Promise.resolve();
+    expect(done).toBe(true);
+    expect(ui.bigWin).toBeNull();
+  });
+});

@@ -6,9 +6,48 @@
   import { LEVEL_TITLES } from '../lib/game/player.svelte';
   import { bookToX } from '../lib/money';
   import { SYMBOL_INFO } from '../render/symbols';
-  import { atlasCss } from '../render/art';
+  import { artUrl, atlasCss } from '../render/art';
+  import { CSS, THEMES } from '../render/palette';
+  import { outlineLoops, roundedLoop } from '../render/outline';
+  import { levelRules } from '../lib/levelRules';
+  import type { LevelKey } from '../lib/game/events';
   import { ui } from '../lib/ui.svelte';
   let { game }: { game: GameController } = $props();
+  const t = $derived(game.t);
+
+  // ---- illustrated examples (real symbols; the outline is the one drawn in game)
+  const U = 100; // SVG units per cell
+  const BEFORE = [
+    ['L1', 'H3', 'L2', 'L4', 'H1'],
+    ['H3', 'H3', 'L5', 'H2', 'L3'],
+    ['L2', 'H3', 'H3', 'L1', 'L4'],
+    ['L5', 'L3', 'H3', 'L2', 'H4'],
+  ];
+  const CLUSTER: [number, number][] = [[1, 0], [0, 1], [1, 1], [1, 2], [2, 2], [2, 3]];
+  const AFTER = [
+    ['H4', 'L4', 'H1', 'L4', 'H1'],
+    ['L1', 'H2', 'L3', 'H2', 'L3'],
+    ['L2', 'L1', 'L2', 'L1', 'L4'],
+    ['L5', 'L3', 'L5', 'L2', 'H4'],
+  ];
+  const FRESH: [number, number][] = [[0, 0], [1, 0], [1, 1], [1, 2], [2, 0], [2, 1]];
+  const key = (c: number, r: number) => `${c},${r}`;
+  const has = (list: [number, number][], c: number, r: number) => list.some(([x, y]) => x === c && y === r);
+  function outlinePath(cells: [number, number][]) {
+    return outlineLoops(cells)
+      .map((loop) => roundedLoop(loop.map((p) => ({ x: p.x * U, y: p.y * U })), U * 0.06, U * 0.24))
+      .map((pts) => 'M' + pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join('L') + 'Z')
+      .join(' ');
+  }
+  const KEYS: { n: number; level: LevelKey }[] = [
+    { n: 3, level: 'breach' },
+    { n: 4, level: 'overclock' },
+    { n: 5, level: 'collapse' },
+    { n: 6, level: 'protocol' },
+  ];
+  const BONUS: LevelKey[] = ['breach', 'overclock', 'collapse', 'protocol'];
+  const levelArt = (l: LevelKey) => artUrl(`ui/feature_card_${l}.webp`) || artUrl(`backgrounds/bg_${l}_16x9.webp`);
+  const tone = (l: LevelKey) => CSS(THEMES[l]?.accent ?? 0xffffff);
 
   const s = $derived(game.social);
   /** wording helper: normal / social (no restricted phrases) */
@@ -20,28 +59,134 @@
   const oneIn = (n: number | null | undefined) => (n ? `1 in ${Math.round(n).toLocaleString('en-US')}` : '—');
 </script>
 
+{#snippet mini(rows: string[][], lit: [number, number][], fresh: [number, number][], outline: boolean, fade = false)}
+  <div class="mini" style="--cols: {rows[0].length}; --rows: {rows.length}" aria-hidden="true">
+    {#each rows as row, r}
+      {#each row as sym, c}
+        <span
+          class="cell"
+          class:dim={lit.length > 0 && !has(lit, c, r)}
+          class:gone={fade && has(lit, c, r)}
+          class:fresh={has(fresh, c, r)}
+          data-k={key(c, r)}
+          style={atlasCss(sym)}
+        ></span>
+      {/each}
+    {/each}
+    {#if outline}
+      <svg class="outline" viewBox="0 0 {rows[0].length * U} {rows.length * U}" preserveAspectRatio="none">
+        <path d={outlinePath(lit)} />
+      </svg>
+    {/if}
+  </div>
+{/snippet}
+
 <Modal title={game.t('rules.title')} onclose={() => (ui.panel = null)} wide>
   <article class="rules">
+    <section class="how">
+      <h3>{t('how.title')}</h3>
+      <div class="tiles">
+        <div class="tile">
+          {@render mini(BEFORE, CLUSTER, [], true)}
+          <h4>{t('how.cluster.t')}</h4>
+          <p>{t('how.cluster.d', { n: GAME.minCluster })}</p>
+        </div>
+        <div class="tile">
+          <div class="pair">
+            {@render mini(BEFORE, CLUSTER, [], true)}
+            <span class="arrow" aria-hidden="true">→</span>
+            {@render mini(AFTER, [], FRESH, false)}
+          </div>
+          <h4>{t('how.tumble.t')}</h4>
+          <p>{t('how.tumble.d')}</p>
+        </div>
+        <div class="tile">
+          <div class="icons">
+            <span class="sym" style={atlasCss('W')}></span>
+            <span class="sym" style={atlasCss('MW')}><b>×2</b></span>
+            <span class="sym" style={atlasCss('EW')}></span>
+          </div>
+          <h4>{t('how.wilds.t')}</h4>
+          <p>{t('how.wilds.d')}</p>
+        </div>
+        <div class="tile">
+          <div class="energy">
+            <span class="sym small" style={atlasCss('EC')}></span>
+            <div class="meter-ill">
+              <div class="steps">
+                {#each Array(9) as _, i}<span class="step" class:mark={(i + 1) % 3 === 0}></span>{/each}
+              </div>
+              <div class="lbls">
+                <span><b>3</b>{t('how.energy.glitch', { n: GAME.base.glitchWilds })}</span>
+                <span><b>6</b>{t('how.energy.drone', { n: GAME.base.droneWilds })}</span>
+                <span><b>9</b>{t('how.energy.surge', { n: GAME.base.surgeMult })}</span>
+              </div>
+            </div>
+          </div>
+          <h4>{t('how.energy.t')}</h4>
+          <p>{t('how.energy.d')}</p>
+        </div>
+        <div class="tile">
+          <div class="icons">
+            <span class="sym" style={atlasCss('MC')}><b>×5</b></span>
+            <span class="op">+</span>
+            <span class="sym" style={atlasCss('MC')}><b>×10</b></span>
+            <span class="op">=</span>
+            <span class="total">×15</span>
+          </div>
+          <h4>{t('how.cores.t')}</h4>
+          <p>{t('how.cores.d')}</p>
+        </div>
+        <div class="tile">
+          <div class="keys">
+            {#each KEYS as k}
+              <div class="keyrow">
+                <span class="row-syms">{#each Array(k.n) as _}<span class="sym tiny" style={atlasCss('SC')}></span>{/each}</span>
+                <span class="to" style="color: {tone(k.level)}">{LEVEL_TITLES[k.level]}</span>
+              </div>
+            {/each}
+          </div>
+          <h4>{t('how.keys.t')}</h4>
+          <p>{t('how.keys.d')}</p>
+        </div>
+      </div>
+      <div class="maxwin">
+        <span>{t('how.max.t')}</span>
+        <strong>{GAME.maxWinX.toLocaleString('en-US')}×</strong>
+        <span class="small">{t('how.max.d', { x: GAME.maxWinX.toLocaleString('en-US') })}</span>
+      </div>
+    </section>
+
     <section>
-      <h3>NEXUS 49 — PROTOCOL ZERO</h3>
-      <p>
-        Nexus City, 2189. Break the network's encryption layer by layer. The game is played on a 7×7 grid
-        (8×8, 9×9 and 10×10 in the bonus levels). Groups of {GAME.minCluster} or more identical symbols connected
-        horizontally or vertically (never diagonally) form a winning cluster.
-      </p>
-      <p>
-        Maximum win: <strong>{GAME.maxWinX.toLocaleString('en-US')}× the {bet}</strong> per round, in every mode. When
-        a round reaches it, the round ends immediately and the maximum win is awarded.
-      </p>
+      <h3>{t('how.levels')}</h3>
+      <div class="levels-grid">
+        {#each BONUS as l}
+          {@const lvd = lv[l]}
+          <div class="lvl" style="--lv: {tone(l)}">
+            <div class="lvl-head" style={levelArt(l) ? `background-image: url('${levelArt(l)}')` : ''}>
+              <span class="lvl-name">{LEVEL_TITLES[l]}</span>
+              <span class="lvl-facts">{t('how.levelFacts', { c: lvd.cols, r: lvd.rows, n: lvd.spins })}</span>
+            </div>
+            <ul>
+              {#each levelRules(l, t) as rule}
+                <li>
+                  {#if rule.icon}<span class="sym tiny" style={atlasCss(rule.icon)}></span>{:else}<span class="badge">×</span>{/if}
+                  <span>{rule.text}</span>
+                </li>
+              {/each}
+            </ul>
+          </div>
+        {/each}
+      </div>
     </section>
 
     <section>
       <h3>{game.t('rules.paytable')}</h3>
-      <p class="small">Values are multiples of the {bet} for a cluster of the given size{w('', '')} ({game.fmt(game.bet, true)} shown).</p>
+      <p class="small">{t('how.paytableNote', { amount: game.fmt(game.bet, true) })}</p>
       <div class="scroll">
         <table class="pay">
           <thead>
-            <tr><th scope="col">Symbol</th>{#each GAME.tiers as tier}<th scope="col">{tier}</th>{/each}</tr>
+            <tr><th scope="col"></th>{#each GAME.tiers as tier}<th scope="col">{tier}</th>{/each}</tr>
           </thead>
           <tbody>
             {#each paying as sym}
@@ -53,6 +198,22 @@
           </tbody>
         </table>
       </div>
+    </section>
+
+    <h2 class="details">{t('how.details')}</h2>
+    {#if t('how.detailsNote')}<p class="small">{t('how.detailsNote')}</p>{/if}
+
+    <section>
+      <h3>NEXUS 49 — PROTOCOL ZERO</h3>
+      <p>
+        Nexus City, 2189. Break the network's encryption layer by layer. The game is played on a 7×7 grid
+        (8×8, 9×9 and 10×10 in the bonus levels). Groups of {GAME.minCluster} or more identical symbols connected
+        horizontally or vertically (never diagonally) form a winning cluster.
+      </p>
+      <p>
+        Maximum win: <strong>{GAME.maxWinX.toLocaleString('en-US')}× the {bet}</strong> per round, in every mode. When
+        a round reaches it, the round ends immediately and the maximum win is awarded.
+      </p>
     </section>
 
     <section>
@@ -98,9 +259,9 @@
       <h3>Base game features</h3>
       <ul>
         <li><strong>DATA CORRUPTION</strong> — a 3×3 zone turns into one symbol.</li>
-        <li><strong>SIGNAL OVERRIDE</strong> — {GAME.base.overrideCounts.join(', ')} regular symbols turn into wilds.</li>
+        <li><strong>SIGNAL OVERRIDE</strong> — {GAME.base.overrideCounts.join(', ')} regular symbols turn into multiplier cores.</li>
         <li><strong>Energy</strong> — collected cores fill the meter during the spin: at {Object.keys(GAME.base.energyThresholds).join(' / ')} the
-          SYSTEM GLITCH ({GAME.base.glitchWilds} wilds), DRONE INTERVENTION ({GAME.base.droneWilds} wilds) and POWER SURGE (×{GAME.base.surgeMult} on the spin) trigger. The meter resets every spin.</li>
+          SYSTEM GLITCH ({GAME.base.glitchWilds} low symbols turn into wilds), DRONE INTERVENTION ({GAME.base.droneWilds} regular symbols turn into multiplier wilds) and POWER SURGE (×{GAME.base.surgeMult} on the spin) trigger. The meter resets every spin.</li>
       </ul>
     </section>
 
@@ -187,4 +348,54 @@
   dl dt { font-weight: bold; color: var(--white); margin-top: 6px; }
   dl dd { margin: 0 0 0 12px; color: #c3d0e6; }
   .disclaimer p { color: var(--muted); }
+  /* ---- illustrated part */
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+  .tile { background: rgba(8, 14, 28, 0.85); border: 1px solid #1d2a47; border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
+  .tile h4 { margin: 6px 0 0; font-family: var(--font-display); font-size: 0.74rem; letter-spacing: 0.14em; color: var(--white); }
+  .tile p { margin: 0; color: #c3d0e6; font-size: 0.78rem; }
+  .mini { position: relative; display: grid; grid-template-columns: repeat(var(--cols), 1fr); width: 100%; max-width: 190px; aspect-ratio: calc(var(--cols) / var(--rows)); background: #060b16; border-radius: 6px; margin: 0 auto; }
+  .mini .cell { background-repeat: no-repeat; }
+  .mini .cell.dim { opacity: 0.3; }
+  .mini .cell.gone { opacity: 0.12; filter: grayscale(1); }
+  .mini .cell.fresh { box-shadow: inset 0 0 0 2px rgba(185, 255, 53, 0.55); border-radius: 4px; }
+  .outline { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .outline path { fill: none; stroke: #ff8ccc; stroke-width: 6; vector-effect: non-scaling-stroke; stroke-linejoin: round; filter: drop-shadow(0 0 3px #ff168f); }
+  .pair { display: flex; align-items: center; gap: 6px; }
+  .pair .mini { max-width: 46%; }
+  .arrow { color: var(--lime); font-size: 1.2rem; }
+  .icons { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 64px; }
+  .sym { position: relative; display: inline-block; width: 56px; height: 56px; flex: 0 0 auto; }
+  .sym.small { width: 40px; height: 40px; }
+  .sym.tiny { width: 22px; height: 22px; }
+  .sym b { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--font-display); font-size: 0.8rem; color: var(--white); text-shadow: 0 0 4px #000, 0 0 2px #000; }
+  .op { color: var(--muted); font-size: 1.2rem; }
+  .total { font-family: var(--font-display); font-weight: 900; font-size: 1.4rem; color: var(--lime); }
+  .energy { display: flex; align-items: center; gap: 8px; min-height: 64px; padding-right: 10px; }
+  .meter-ill { flex: 1; display: grid; gap: 4px; }
+  .steps { display: grid; grid-template-columns: repeat(9, 1fr); gap: 3px; }
+  .lbls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; }
+  .lbls span { display: flex; flex-direction: column; align-items: flex-end; text-align: right; font-size: 0.62rem; line-height: 1.2; color: #e3b8d4; }
+  .lbls b { color: var(--magenta); font-family: var(--font-display); }
+  .step { height: 12px; border-radius: 2px; background: color-mix(in srgb, var(--magenta) 45%, #12182a); }
+  .step.mark { background: var(--magenta); box-shadow: 0 0 6px var(--magenta); }
+  .keys { display: grid; gap: 3px; min-height: 64px; }
+  .keyrow { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .row-syms { display: flex; gap: 1px; }
+  .to { font-family: var(--font-display); font-size: 0.6rem; letter-spacing: 0.1em; white-space: nowrap; }
+  .maxwin { margin-top: 10px; display: flex; align-items: baseline; justify-content: center; gap: 10px; flex-wrap: wrap; padding: 8px; border: 1px solid #1d2a47; border-radius: 10px; background: rgba(8, 14, 28, 0.85); }
+  .maxwin span:first-child { font-family: var(--font-display); font-size: 0.72rem; letter-spacing: 0.14em; }
+  .maxwin strong { font-family: var(--font-display); font-size: 1.5rem; color: var(--lime); }
+  .levels-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+  .lvl { border: 1px solid color-mix(in srgb, var(--lv) 55%, #1d2a47); border-radius: 10px; overflow: hidden; background: rgba(8, 14, 28, 0.85); }
+  .lvl-head { position: relative; height: 84px; background: #0a1020 center 30% / cover no-repeat; display: flex; flex-direction: column; justify-content: flex-end; padding: 6px 10px; }
+  .lvl-head::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(3, 6, 14, 0.15) 0%, rgba(3, 6, 14, 0.95) 85%); }
+  .lvl-name, .lvl-facts { position: relative; }
+  .lvl-name { font-family: var(--font-display); font-weight: 900; font-size: 0.8rem; letter-spacing: 0.12em; color: var(--lv); text-shadow: 0 0 6px #000, 0 1px 2px #000; }
+  .lvl-facts { font-size: 0.68rem; color: var(--white); }
+  .lvl ul { list-style: none; margin: 0; padding: 8px 10px 10px; display: grid; gap: 5px; }
+  .lvl li { display: flex; gap: 7px; align-items: flex-start; font-size: 0.72rem; line-height: 1.3; color: #c3d0e6; }
+  .lvl li .sym.tiny { margin-top: -2px; }
+  .badge { flex: 0 0 auto; width: 20px; height: 20px; display: grid; place-items: center; border: 1px solid var(--lv); border-radius: 50%; color: var(--lv); font-size: 0.7rem; font-weight: bold; }
+  .details { font-family: var(--font-display); font-size: 0.85rem; letter-spacing: 0.16em; color: var(--muted); margin: 26px 0 0; padding-top: 12px; border-top: 1px solid #1d2a47; }
+  .ico { width: 30px; height: 30px; }
 </style>

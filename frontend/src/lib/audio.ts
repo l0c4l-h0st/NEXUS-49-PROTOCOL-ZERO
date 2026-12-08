@@ -18,6 +18,7 @@ export type Sfx =
   | 'energy'
   | 'mult'
   | 'click'
+  | 'tension'
   | 'maxwin';
 
 export class AudioEngine {
@@ -86,7 +87,7 @@ export class AudioEngine {
     switch (s) {
       case 'click': return this.tone(880, 0.05, 'square', 0.05);
       case 'spin': return this.tone(180, 0.25, 'sawtooth', 0.08, 2.5);
-      case 'land': return this.tone(110, 0.08, 'triangle', 0.12);
+      case 'land': return this.tone(120, 0.07, 'triangle', 0.07);
       case 'tumble': return this.tone(320, 0.12, 'sine', 0.08, 0.5);
       case 'win': {
         const base = 440 * Math.min(2, 1 + intensity * 0.1);
@@ -111,6 +112,9 @@ export class AudioEngine {
       case 'surge': return this.tone(90, 0.7, 'sawtooth', 0.12, 4);
       case 'energy': return this.tone(990, 0.1, 'sine', 0.06, 1.5);
       case 'mult': return this.tone(523, 0.3, 'triangle', 0.1, 2);
+      case 'tension':
+        this.tone(196, 1.8, 'sawtooth', 0.045, 2);
+        return this.tone(294, 1.8, 'sine', 0.05, 2);
     }
   }
 }

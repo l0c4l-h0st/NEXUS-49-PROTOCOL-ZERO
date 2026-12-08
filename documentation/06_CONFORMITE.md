@@ -54,7 +54,7 @@ Suites de tests citées :
 | `rgs_url` absente ou injoignable : message d'erreur, jamais de démo | **TESTÉ** | `e2e-prod` « unreachable RGS shows an error, never a demo » |
 | Modes absents de la réponse RGS non proposés | **TESTÉ** | `e2e-prod` « modes missing from the RGS are not offered » |
 | Devises (dont devises sociales XSC/XGC sans symbole $) | **TESTÉ** | `unit: money.test.ts`, `e2e-prod` « social casino jurisdiction » |
-| Langues (anglais + français, repli anglais) | **TESTÉ** | `unit: i18n.test.ts` |
+| Langues (anglais + français, repli anglais) ; le paramètre `lang` du lancement prime, sinon la langue du navigateur | **TESTÉ** | `unit: i18n.test.ts`, `params.test.ts`, `e2e-demo` « language » (2 tests) |
 | Drapeaux de juridiction : `socialCasino`, `displaySessionTimer`, `displayNetPosition`, `displayRTP` | **TESTÉ** | `e2e-prod` « session timer, net position and RTP… », « session info hidden by default » |
 | Drapeaux `disabledAutoplay`, `disabledBuyFeature` | **TESTÉ** | `e2e-prod` « autoplay is not offered… », « feature access is hidden… » |
 | Drapeaux `disabledTurbo`, `disabledSuperTurbo`, `disabledSpacebar`, `disabledSlamstop`, `disabledFullscreen`, `minimumRoundDuration` | **VÉRIFIÉ** | lus par `lib/rgs/parse.ts`, appliqués dans l'interface ; pas de test dédié |
@@ -75,7 +75,10 @@ Suites de tests citées :
 | Solde, mise et gain toujours visibles ; gain mis à jour par étapes | **TESTÉ** | `e2e-prod` (montants vérifiés), `e2e-demo` |
 | Son désactivable ; volumes musique / effets | **VÉRIFIÉ** | `SettingsPanel.svelte`, bouton son de la barre supérieure |
 | Réduction des animations et des flashs (préférence système respectée) | **VÉRIFIÉ** | `settings.svelte.ts` (`prefers-reduced-motion`), `renderer.ts` |
-| Règles complètes : table de paiement, symboles spéciaux, RTP et gain max par mode, coûts, bonus, guide des boutons, avertissement général | **VÉRIFIÉ** | `RulesPanel.svelte` (valeurs lues dans `shared/game-data.json`) |
+| Règles complètes : table de paiement, symboles spéciaux, RTP et gain max par mode, coûts, bonus, guide des boutons, avertissement général | **VÉRIFIÉ** | `RulesPanel.svelte` (valeurs lues dans `shared/game-data.json`) : partie illustrée (vrais symboles, schémas de cluster et de cascade, niveaux bonus) puis règles détaillées (en anglais) |
+| Fiche de bonus et récapitulatif : n'attendent jamais indéfiniment (30 s / 9 s), continuent seuls en turbo, autoplay et replay | **TESTÉ** | `unit: presenter.test.ts` (3 tests), `e2e-demo` « a bonus starts with its rules card and waits for START » |
+| Tension avant un bonus : déclenchée seulement par les ZERO KEY réellement posées, identique que la clé suivante tombe ou non, sans son ni effet après un « raté » ; elle ne modifie jamais le résultat | **VÉRIFIÉ** | `renderer.ts` (`reveal`), `unit: player.test.ts` (seul le premier plateau d'un tour de base) ; **à confirmer** auprès des relecteurs Stake Engine |
+| Bannières : chaque annonce dit l'effet concret | **TESTÉ** | `unit: player.test.ts` « every banner says what happened and its effect » |
 | Caisses chiffrées : choix purement visuel, aucun faux lot affiché, explication | **TESTÉ** | `unit: presenter.test.ts` (4 tests) ; texte dans les règles |
 | Mode social : aucun terme interdit | **TESTÉ** | `unit: i18n.test.ts`, `e2e-demo` « social mode uses no restricted wording », `e2e-prod` |
 | Icônes de l'interface dessinées pour le jeu (pas d'emoji) | **VÉRIFIÉ** | `components/Icon.svelte` (SVG) |

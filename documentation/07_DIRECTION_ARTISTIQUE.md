@@ -102,37 +102,45 @@ information portée par la seule couleur.
 
 ## 6. Mouvement
 
-Durées de référence du prototype (`render/renderer.ts`), à vitesse normale. Le mode
-turbo les divise par 2, le super turbo par 4 ; avec **animations réduites**, aucune ne
-dépasse 120 ms et les secousses sont supprimées ; SKIP les ramène à 0.
+Principe : un rythme **posé et lisible**. Chaque étape d'un tour (arrivée, gain, cascade,
+fonction) se termine avant la suivante, avec une courte pause pour lire. Le turbo reste
+disponible pour qui veut aller vite.
+
+Durées de référence (`render/renderer.ts`, `lib/presenter.ts`), à vitesse normale. Le turbo
+les divise par 2, le super turbo par 4 ; avec **animations réduites**, aucune ne dépasse
+120 ms ; SKIP les ramène à 0.
 
 | Moment | Durée | Effet |
 |---|---|---|
-| Arrivée de la grille | 150 ms + (420 + 40 × colonnes) ms | fondu puis chute colonne par colonne |
-| Mise en évidence d'un cluster | 650 ms | contour qui monte puis redescend une fois, montant flottant |
-| Cascade | 260 ms + 380 ms | disparition des gagnants puis chute « gravité » |
-| Transformation (wild qui s'étend, caisse) | 220 ms + 260 ms | éclat puis nouveau symbole |
+| Arrivée de la grille | ≈ 0,3 s + (70 ms × colonnes + 360 ms + 150 ms) | l'ancienne grille tombe par le bas, la nouvelle arrive colonne par colonne et chaque colonne atterrit avec un petit rebond (léger écrasement) |
+| Tension avant un bonus | + 300 ms d'attente et 640 ms de chute par colonne restante | au premier plateau d'un tour de base, dès que 2 ZERO KEY sont posées, les colonnes restantes ralentissent, un faisceau vert les éclaire et les clés posées brillent |
+| Gain d'un cluster | 360 ms de tracé + 180 ms + 420 ms de lecture + 440 ms de vol | le reste de la grille s'assombrit, les gagnants s'allument à leur couleur, **un contour épouse la forme du cluster** (pas de carré par case) ; le montant apparaît sur le cluster puis s'envole vers le compteur GAIN, qui grimpe (≈ 0,5 s) |
+| Cascade | 480 ms de dissolution + chute | **dissolution numérique** : glitch avec séparation rouge/cyan, puis le symbole se brise en pixels qui s'évaporent ; les survivants tombent (durée selon la hauteur) et rebondissent |
+| Transformation (wild, caisse, fonction) | 220 ms + 300 ms | éclat puis le nouveau symbole apparaît avec un léger rebond |
 | Impulsion (collecte, multiplicateur) | 600 ms | anneau qui s'allume puis s'éteint une fois |
-| Secousse (gros événement) | 300 ms | supprimée en animations réduites |
+| Annonce | 1,7 s (1 s sans phrase) | bannière : un titre court + **une phrase avec l'effet concret** (« POWER SURGE — Tous les gains de ce tour ×2 ») |
 | Changement de niveau | 260 ms + 420 ms (portail : 680 ms) | flash du plateau à la couleur du niveau, portail illustré qui s'ouvre en tournant |
-| Annonce de gros gain | 2,6 s | interruptible |
+| Entrée en bonus, niveau supérieur | jusqu'au clic (30 s au plus) | fiche du niveau : nom, tours gratuits, grille, règles en 4-5 lignes avec les vrais symboles, bouton **COMMENCER** ; en turbo, autoplay et replay elle continue seule après 2,8 s (÷ vitesse) |
+| Fin de bonus | jusqu'au clic (9 s au plus) | récapitulatif : gain du bonus, tours joués, meilleur multiplicateur, niveaux atteints |
+| Gros gain (≥ 20× la mise) | 1,5 s par palier + 2,6 s de pause | le compteur grimpe de 0 au gain et passe BIG → MEGA → EPIC → LEGENDARY → MAX, chaque palier relance la plaque illustrée et une gerbe de particules ; un tap affiche le total, un second ferme |
 
 Photosensibilité : chaque mise en évidence est **une seule montée et descente**, quelle que
 soit la vitesse : aucun clignotement répété, même en super turbo. Les flashs du plateau
-n'ont lieu qu'aux changements de niveau. Avec **flashs réduits**, les contours restent
-fixes, les arcs électriques disparaissent, les flashs plafonnent à 35 % d'opacité (55 %
-sinon avec les illustrations, 85 % avec les dessins de secours) et le portail à 50 %.
-Avec **animations réduites**, le portail ne tourne pas et les éclats des cascades
-disparaissent. Les deux options sont
-activées d'office si le système demande `prefers-reduced-motion`. Les animations
-définitives devront respecter la même règle : au plus 3 flashs par seconde (WCAG 2.3.1).
+n'ont lieu qu'aux changements de niveau. Avec **flashs réduits**, les arcs électriques
+disparaissent, la séparation rouge/cyan est atténuée, les flashs plafonnent à 35 %
+d'opacité (55 % sinon avec les illustrations, 85 % avec les dessins de secours) et le
+portail à 50 %. Avec **animations réduites**, la grille apparaît en fondu, les symboles
+gagnants s'effacent sans se briser, le portail ne tourne pas, le gros gain ne compte pas
+et n'émet pas de particules. Les deux options sont activées d'office si le système demande
+`prefers-reduced-motion`. Les animations définitives devront respecter la même règle :
+au plus 3 flashs par seconde (WCAG 2.3.1). Aucune secousse d'écran.
 
 ## 7. Design sonore
 
 | Couche | Intention | Prototype (`lib/audio.ts`) |
 |---|---|---|
 | Musique | nappe électronique sombre, une tonalité par niveau, intensité qui monte avec le niveau | pad synthétisé, fondamentale par niveau |
-| Grille | sons secs et courts (verrouillage de données) | `spin`, `land`, `tumble` |
+| Grille | sons secs et courts (verrouillage de données) ; nappe montante pendant la tension avant un bonus | `spin`, `land` (une fois par colonne), `tumble`, `tension` |
 | Gains | arpèges montants, plus riches pour les gros gains | `win`, `bigwin`, `maxwin` |
 | Fonctions | scatter cristallin, collecte d'énergie, multiplicateur métallique | `scatter`, `energy`, `mult`, `surge` |
 | Bonus | alarme de brèche, montée de niveau, glitch | `trigger`, `levelup`, `glitch` |

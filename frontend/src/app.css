@@ -104,3 +104,23 @@ button:focus-visible, [tabindex]:focus-visible, input:focus-visible, select:focu
 
 .label { font-size: 0.68rem; letter-spacing: 0.14em; color: var(--muted); text-transform: uppercase; }
 .value { font-family: var(--font-display); font-weight: 700; font-size: 1rem; }
+
+/* win amounts flying from the board to the WIN counter (lib/presenter.ts) */
+.fx-layer { position: fixed; inset: 0; pointer-events: none; z-index: 40; overflow: hidden; }
+.win-chip {
+  position: fixed;
+  display: flex;
+  align-items: baseline;
+  gap: 0.35em;
+  padding: 0.18em 0.6em 0.22em;
+  border-radius: 999px;
+  background: rgba(3, 6, 14, 0.9);
+  border: 2px solid var(--chip, var(--lime));
+  box-shadow: 0 0 16px color-mix(in srgb, var(--chip, var(--lime)) 55%, transparent);
+  font-family: var(--font-display);
+  font-weight: 900;
+  color: var(--white);
+  white-space: nowrap;
+  will-change: transform, opacity;
+}
+.win-chip small { font-size: 0.7em; color: var(--chip, var(--lime)); }

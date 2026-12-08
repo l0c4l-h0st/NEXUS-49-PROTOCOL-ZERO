@@ -2,6 +2,7 @@
   import type { GameController } from '../lib/controller.svelte';
   import { audio } from '../lib/audio';
   import { ui } from '../lib/ui.svelte';
+  import CountUp from './CountUp.svelte';
   let { game }: { game: GameController } = $props();
 
   const busy = $derived(game.phase !== 'idle');
@@ -38,7 +39,13 @@
 
   <div class="cell">
     <div class="label">{game.t('label.win')}</div>
-    <div class="value win" data-testid="win">{game.fmtBook(game.player.view.roundWin + game.player.view.spinBase)}</div>
+    <div class="value win" data-testid="win" data-win-target>
+      <CountUp
+        value={game.player.view.roundWin + game.player.view.spinBase}
+        format={(a) => game.fmtBook(a)}
+        instant={game.phase !== 'playing' && game.phase !== 'replay-playing'}
+      />
+    </div>
   </div>
 
   <div class="cell buttons">
@@ -74,7 +81,7 @@
   .bet-row { display: flex; align-items: center; gap: 8px; }
   .step { width: 34px; padding: 0.3em 0; font-size: 1.1rem; }
   .sub { font-size: 0.65rem; color: var(--orange); }
-  .win { color: var(--lime); }
+  .win { color: var(--lime); display: inline-block; transform-origin: left center; }
   .buttons { display: flex; gap: 8px; align-items: center; justify-content: flex-end; }
   /* round spin button: illustrated plate, the label sits on its lower rim */
   .spin {

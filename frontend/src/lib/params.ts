@@ -12,7 +12,12 @@ export interface LaunchParams {
   local: boolean;
 }
 
-export function readParams(search: string, demoBuild: boolean): LaunchParams {
+/** The browser's preferred language (used when the launch URL gives none). */
+function browserLang(): string {
+  return typeof navigator !== 'undefined' ? (navigator.languages?.[0] ?? navigator.language ?? 'en') : 'en';
+}
+
+export function readParams(search: string, demoBuild: boolean, fallbackLang: string = browserLang()): LaunchParams {
   const p = new URLSearchParams(search);
   const flag = (k: string) => p.get(k) === 'true' || p.get(k) === '1';
   const device = p.get('device');
@@ -32,7 +37,8 @@ export function readParams(search: string, demoBuild: boolean): LaunchParams {
   return {
     sessionID: p.get('sessionID'),
     rgsUrl,
-    lang: (p.get('lang') ?? 'en').toLowerCase(),
+    // the operator's `lang` comes first; without it, the player's browser language
+    lang: (p.get('lang') || fallbackLang || 'en').toLowerCase(),
     currency: p.get('currency'),
     device: device === 'desktop' || device === 'mobile' || device === 'tablet' ? device : null,
     social: flag('social'),

@@ -76,6 +76,20 @@ l'état affiché (gains incrémentaux, multiplicateurs, énergie, tours restants
 délègue l'animation au *presenter* (`lib/presenter.ts` → `render/renderer.ts`). Le saut
 (SKIP) accélère les animations sans jamais sauter d'événement.
 
+Le lecteur compose aussi les textes des annonces (titre + effet concret, `ev.*` dans
+`i18n.ts`) et tient les statistiques du bonus pour le récapitulatif (tours joués, meilleur
+multiplicateur appliqué à un gain). Trois écrans attendent le joueur, toujours bornés dans
+le temps et automatiques en turbo, autoplay et replay (`ui.autoCrate`) :
+- la caisse chiffrée (`CrateOverlay.svelte`) ;
+- la fiche du niveau à l'entrée en bonus et au niveau supérieur, puis le récapitulatif de
+  fin (`BonusCard.svelte`, règles par niveau dans `lib/levelRules.ts`) ;
+- le gros gain (≥ 20×, `BigWin.svelte`), dont le compteur traverse les paliers.
+
+Les montants des clusters sont des éléments de page (`.fx-layer`) : ils apparaissent au
+centre du cluster (`render/outline.ts` → `anchorCell`) puis volent vers le compteur GAIN
+visible (`[data-win-target]`), qui grimpe (`CountUp.svelte`). Le compteur affiche toujours
+la valeur exacte dès que le tour est terminé.
+
 ### Rendu (`render/`)
 
 PixiJS 8 (WebGL). Le canevas est transparent ; le décor du niveau est une image CSS
@@ -94,9 +108,14 @@ manque.
 
 Le moteur gère aussi les thèmes par niveau, la découpe des symboles à la grille et les
 animations :
-- révélé, gains (lueur teintée), chute avec éclats, morphing ;
-- arcs électriques, portail de niveau, passage du drone ;
-- secousses et flashs, désactivables.
+- révélé : l'ancienne grille tombe, la nouvelle arrive colonne par colonne avec rebond, et
+  la tension avant un bonus (premier plateau d'un tour de base, dès 2 ZERO KEY) ;
+- gains : grille assombrie, lueur teintée, contour qui épouse la forme du cluster
+  (`render/outline.ts` : boucles autour des cases, retrait, coins arrondis, tracé progressif) ;
+- cascades : dissolution numérique (chaque symbole retiré est découpé en 8 × 8 éclats de sa
+  propre texture), puis chute avec rebond ;
+- morphing, arcs électriques, portail de niveau, passage du drone ;
+- flashs désactivables, aucune secousse d'écran.
 
 Le canevas suit la taille de sa zone (`ResizeObserver`).
 
@@ -117,6 +136,8 @@ Le retour de la démo n'est **pas** le RTP du jeu (échantillon de 1 500 tirages
 
 ## 4. Internationalisation, devises, social
 
+* Langue : le paramètre `lang` de l'URL de lancement prime ; sans lui, la langue du
+  navigateur (`navigator.languages`).
 * `lib/i18n.ts` : anglais (référence) et français ; repli anglais pour toute autre langue ;
   mode social = dictionnaire anglais sans termes interdits (testé automatiquement).
 * `lib/money.ts`, `lib/currencies.ts` : montants `bigint`, symbole/décimales/position par

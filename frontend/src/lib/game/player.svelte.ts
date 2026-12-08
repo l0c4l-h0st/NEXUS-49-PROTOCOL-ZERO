@@ -6,10 +6,18 @@
 import { Board, applyEvent } from './board';
 import type { ClusterWin, EventOf, GameEvent, LevelKey, Pos } from './events';
 import type { Fx } from '../../render/renderer';
+import { SYMBOL_INFO } from '../../render/symbols';
+
+/** A full-board card that waits for the player (or continues by itself). */
+export type CardInfo =
+  | { kind: 'intro'; level: LevelKey; spins: number; purchased: boolean }
+  | { kind: 'levelUp'; level: LevelKey; added: number; total: number }
+  | { kind: 'recap'; level: LevelKey; levels: LevelKey[]; win: number; played: number; best: number };
 
 export interface Presenter {
   setBoard(board: Board, level: LevelKey): void;
-  reveal(board: Board, level: LevelKey): Promise<void>;
+  /** anticipate: first board of a base game spin (the ZERO KEYS can start a bonus) */
+  reveal(board: Board, level: LevelKey, anticipate: boolean): Promise<void>;
   wins(wins: ClusterWin[]): Promise<void>;
   tumble(removed: Pos[], after: Board, origin: number[][]): Promise<void>;
   /** fx: optional illustrated flavour of the effect (see render/renderer.ts Fx) */
@@ -18,8 +26,10 @@ export interface Presenter {
   announce(title: string, detail?: string, tone?: string): Promise<void>;
   levelChange(level: LevelKey): Promise<void>;
   crate(ev: EventOf<'crateOpen'>): Promise<void>;
+  card(info: CardInfo): Promise<void>;
+  /** end-of-round celebration of a big win (book units) */
+  bigWin(amount: number): Promise<void>;
   sfx(name: string, intensity?: number): void;
-  shake(): Promise<void>;
 }
 
 /** PROTOCOL ZERO rewrite sequences and their cell overlays. */
@@ -168,6 +178,10 @@ export function updateView(v: RoundView, ev: GameEvent): void {
       break;
     case 'bonusEnd':
       v.roundWin = ev.totalWin;
+      v.inBonus = false;
+      v.level = 'base';
+      v.phaseName = '';
+      v.phase = 0;
       break;
     case 'wincap':
       v.capped = true;
@@ -181,9 +195,18 @@ export function updateView(v: RoundView, ev: GameEvent): void {
   }
 }
 
+/** What the end-of-bonus recap shows. */
+interface BonusStats {
+  played: number;
+  best: number;
+  /** best cluster multiplier (wilds x cascade) of the spin being played */
+  spinBest: number;
+}
+
 export class RoundPlayer {
   view = new RoundView();
   board: Board | null = null;
+  private stats: BonusStats = { played: 0, best: 1, spinBest: 1 };
 
   constructor(private presenter: Presenter) {}
 
@@ -193,10 +216,12 @@ export class RoundPlayer {
     const t = opts.t;
     v.reset();
     this.board = null;
+    this.stats = { played: 0, best: 1, spinBest: 1 };
     const from = opts.from ?? 0;
 
     for (let i = 0; i < events.length; i++) {
       const ev = events[i];
+      this.track(ev);
       if (i < from) {
         this.board = applyEvent(this.board, ev);
         updateView(v, ev);
@@ -210,19 +235,39 @@ export class RoundPlayer {
     return v.final;
   }
 
+  /** Bonus statistics for the recap (also kept while a resumed round is fast-forwarded). */
+  private track(ev: GameEvent) {
+    const st = this.stats;
+    switch (ev.type) {
+      case 'bonusEnter':
+        this.stats = { played: 0, best: 1, spinBest: 1 };
+        break;
+      case 'freeSpin':
+        st.played++;
+        st.spinBest = 1;
+        break;
+      case 'winInfo':
+        for (const w of ev.wins) st.spinBest = Math.max(st.spinBest, w.clusterMult * w.cascadeMult);
+        break;
+      case 'spinWin':
+        if (ev.spinWin > 0) st.best = Math.max(st.best, st.spinBest * ev.coreMult * ev.globalMult);
+        st.spinBest = 1;
+        break;
+    }
+  }
+
   private async animate(ev: GameEvent, t: PlayOptions['t'], next?: GameEvent) {
     const p = this.presenter;
     const v = this.view;
+    /** singular / plural text */
+    const tn = (key: string, n: number, vars: Record<string, string | number> = {}) =>
+      t(`${key}.${n === 1 ? 'one' : 'many'}`, { n, ...vars });
+    const symName = (s?: string) => (s ? SYMBOL_INFO[s]?.name ?? s : '');
     switch (ev.type) {
       case 'reveal': {
         this.board = applyEvent(this.board, ev)!;
         p.sfx('spin');
-        await p.reveal(this.board, ev.level);
-        const sc = this.board.cells.flatMap((col, c) => col.map((cell, r) => (cell.s === 'SC' ? ([c, r] as Pos) : null))).filter(Boolean) as Pos[];
-        if (sc.length) {
-          p.sfx('scatter');
-          await p.pulse(sc, C.lime);
-        }
+        await p.reveal(this.board, ev.level, ev.gameType === 'basegame');
         return;
       }
       case 'crateReveal':
@@ -237,13 +282,21 @@ export class RoundPlayer {
         this.board = applyEvent(this.board, ev)!;
         p.sfx('glitch');
         const cells = ev.cells ?? (ev.changes ?? []).map((c) => c.pos);
-        await Promise.all([p.announce(ev.name.replace('_', ' '), undefined, 'system'), p.morph(cells, this.board, C.magenta)]);
+        const detail =
+          ev.name === 'DATA_CORRUPTION' ? t('ev.corruption', { sym: symName(ev.symbol) }) : tn('ev.override', cells.length);
+        await Promise.all([p.announce(ev.name.replace('_', ' '), detail, 'system'), p.morph(cells, this.board, C.magenta)]);
         return;
       }
       case 'energyFeature': {
         this.board = applyEvent(this.board, ev)!;
         p.sfx(ev.name === 'POWER_SURGE' ? 'surge' : 'glitch');
-        const detail = ev.name === 'POWER_SURGE' ? `×${ev.globalMult}` : undefined;
+        const n = (ev.changes ?? []).length;
+        const detail =
+          ev.name === 'POWER_SURGE'
+            ? t('ev.surge', { n: ev.globalMult ?? 2 })
+            : ev.name === 'SYSTEM_GLITCH'
+              ? tn('ev.glitch', n)
+              : tn('ev.drone', n);
         await Promise.all([
           p.announce(ev.name.replace('_', ' '), detail, 'energy'),
           p.morph((ev.changes ?? []).map((c) => c.pos), this.board, C.orange, ev.name === 'DRONE_INTERVENTION' ? 'drone' : undefined),
@@ -271,13 +324,14 @@ export class RoundPlayer {
       case 'energy':
         return; // shown with the tumble that removes the cores
       case 'spinWin':
-        if (ev.coreMult > 1 || ev.globalMult > 1) {
+        if (ev.spinWin > 0 && (ev.coreMult > 1 || ev.globalMult > 1)) {
+          const m = ev.coreMult * ev.globalMult;
           p.sfx('mult');
           await p.pulse(
-            ev.multCores.map((m) => m.pos),
+            ev.multCores.map((c) => c.pos),
             C.magenta,
           );
-          await p.announce(`×${ev.coreMult * ev.globalMult}`, undefined, 'mult');
+          await p.announce(`×${m}`, t('ev.mult', { n: m }), 'mult');
         }
         return;
       case 'scatterTrigger':
@@ -286,15 +340,10 @@ export class RoundPlayer {
         return;
       case 'bonusEnter':
         await p.levelChange(ev.level);
-        await p.announce(
-          ev.purchased ? t('bonus.purchased') : t('bonus.enter', { level: LEVEL_TITLES[ev.level] }),
-          t('bonus.spins', { n: ev.spins }),
-          'bonus',
-        );
+        await p.card({ kind: 'intro', level: ev.level, spins: ev.spins, purchased: ev.purchased });
         return;
       case 'phaseChange':
-        if (v.phaseName && v.phaseName !== ev.name) await p.announce(ev.name, `×${ev.globalMult}`, 'phase');
-        else if (!v.phaseName) await p.announce(ev.name, `×${ev.globalMult}`, 'phase');
+        await p.announce(ev.name, t('ev.phase', { p: ev.phase, m: ev.globalMult }), 'phase');
         return;
       case 'crateOpen':
         this.board = applyEvent(this.board, ev)!;
@@ -306,14 +355,24 @@ export class RoundPlayer {
           C.lime,
         );
         return;
-      case 'rewrite':
+      case 'rewrite': {
         this.board = applyEvent(this.board, ev)!;
         p.sfx('glitch');
+        const n = (ev.cells ?? []).length;
+        const detail =
+          ev.sequence === 'LOCKDOWN'
+            ? tn('ev.lockdown', n)
+            : ev.sequence === 'ROW_SHIFT'
+              ? tn('ev.rowShift', ev.shift ?? 1, { r: (ev.row ?? 0) + 1 })
+              : ev.sequence === 'ZONE_TRANSFORM'
+                ? t('ev.zone', { sym: symName(ev.symbol) })
+                : t('ev.zeroSurge', { m: ev.persistentMult ?? v.persistentMult });
         await Promise.all([
-          p.announce(`REALITY REWRITE`, ev.sequence.replace('_', ' '), 'rewrite'),
+          p.announce(`REALITY REWRITE · ${ev.sequence.replace('_', ' ')}`, detail, 'rewrite'),
           p.morph(ev.cells ?? [], this.board, C.scarlet, REWRITE_FX[ev.sequence]),
         ]);
         return;
+      }
       case 'multiplierUp':
         p.sfx('mult');
         return;
@@ -321,29 +380,49 @@ export class RoundPlayer {
         p.sfx('energy');
         await p.announce(
           'ENERGY OVERLOAD',
-          ev.reward === 'spins' ? `+${ev.amount} FREE SPIN` : `+${ev.amount} MULTIPLIER`,
+          ev.reward === 'spins' ? tn('ev.overloadSpins', ev.amount) : t('ev.overloadMult', { n: ev.amount, m: ev.persistentMult }),
           'energy',
         );
         return;
-      case 'retrigger':
+      case 'retrigger': {
         p.sfx('trigger');
-        await p.announce(t('bonus.retrigger', { n: ev.addedSpins }), undefined, 'bonus');
+        const keys = this.scatters();
+        await Promise.all([
+          keys.length ? p.pulse(keys, C.lime, 'chain') : Promise.resolve(),
+          p.announce(t('bonus.retrigger', { n: ev.addedSpins }), t('ev.retrigger', { n: ev.total }), 'bonus'),
+        ]);
         return;
+      }
       case 'levelUp':
         p.sfx('levelup');
         await p.levelChange(ev.to);
-        await p.announce(t('bonus.levelUp', { level: LEVEL_TITLES[ev.to] }), `+${ev.addedSpins}`, 'bonus');
+        await p.card({ kind: 'levelUp', level: ev.to, added: ev.addedSpins, total: ev.total });
         return;
       case 'bonusEnd':
-        await p.announce(t('bonus.end'), undefined, 'end');
+        await p.card({
+          kind: 'recap',
+          level: ev.level,
+          levels: ev.levels,
+          win: ev.bonusWin,
+          played: this.stats.played,
+          best: this.stats.best,
+        });
         await p.levelChange('base');
         return;
       case 'wincap':
         p.sfx('maxwin');
-        await p.shake();
+        return;
+      case 'finalWin':
+        await p.bigWin(ev.amount);
         return;
       default:
         return;
     }
+  }
+
+  /** ZERO KEYS on the board shown. */
+  private scatters(): Pos[] {
+    if (!this.board) return [];
+    return this.board.cells.flatMap((col, c) => col.map((cell, r) => (cell.s === 'SC' ? ([c, r] as Pos) : null))).filter(Boolean) as Pos[];
   }
 }

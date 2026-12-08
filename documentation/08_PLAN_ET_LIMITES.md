@@ -60,7 +60,13 @@
 * Testé uniquement dans Chromium (desktop et émulation Pixel 7). **Aucun test sur
   appareil réel** (iOS Safari, Android, tablettes), ni sous Firefox ou WebKit.
 * Deux langues seulement (anglais, français). Le mode social force l'anglais, comme le
-  demande la documentation.
+  demande la documentation. Dans les règles, la partie illustrée est traduite ; les
+  règles détaillées restent en anglais (texte de référence).
+* La tension avant un bonus (colonnes ralenties) est un choix de présentation courant mais
+  sensible : à faire valider par les relecteurs Stake Engine avant la soumission.
+* Les animations ont été vérifiées sur des captures image par image (Chromium) ; leur
+  fluidité sur un téléphone d'entrée de gamme reste à mesurer (dissolution : 64 éclats
+  par symbole retiré).
 * Poids : la production fait ≈ 4,1 Mo (dont 3,1 Mo d'illustrations), sans ressource
   externe. Au démarrage, ≈ 1,7 Mo sont chargés en paysage ; les décors des bonus suivent en
   tâche de fond. Les décors de PROTOCOL ZERO et son atlas ne sont chargés qu'à l'entrée dans

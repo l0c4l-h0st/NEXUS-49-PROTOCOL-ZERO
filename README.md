@@ -61,6 +61,7 @@ cd frontend && npm run build
 
 `frontend/dist/` ne contient ni démo ni panneau de développement. Le jeu se lance avec les
 paramètres Stake Engine : `?sessionID=…&rgs_url=…&lang=en&currency=USD[&device=…&social=true]`.
+Sans `lang`, le jeu prend la langue du navigateur (anglais ou français, repli anglais).
 Replay : `?replay=true&game=…&version=…&mode=…&event=…&rgs_url=…[&currency=…&amount=…]`.
 
 ### Mathématique

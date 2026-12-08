@@ -21,6 +21,7 @@
   import Banner from './components/Banner.svelte';
   import CrateOverlay from './components/CrateOverlay.svelte';
   import BigWin from './components/BigWin.svelte';
+  import BonusCard from './components/BonusCard.svelte';
   import RulesPanel from './components/RulesPanel.svelte';
   import SettingsPanel from './components/SettingsPanel.svelte';
   import FeatureMenu from './components/FeatureMenu.svelte';
@@ -165,6 +166,7 @@
       <Banner />
       {#if game}
         <CrateOverlay {game} />
+        <BonusCard {game} />
         <BigWin {game} />
       {/if}
       {#if !game || game.phase === 'loading'}
@@ -194,6 +196,9 @@
     {#if game.notice}
       <div class="toast" role="status">{game.notice}</div>
     {/if}
+
+    <!-- win amounts flying from the board to the WIN counter (presenter.ts) -->
+    <div class="fx-layer" aria-hidden="true"></div>
 
     {#if ui.panel === 'rules'}<RulesPanel {game} />{/if}
     {#if ui.panel === 'settings'}<SettingsPanel {game} />{/if}

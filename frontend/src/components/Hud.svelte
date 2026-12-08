@@ -2,6 +2,7 @@
   import type { GameController } from '../lib/controller.svelte';
   import { GAME } from '../lib/gameData';
   import { LEVEL_TITLES } from '../lib/game/player.svelte';
+  import CountUp from './CountUp.svelte';
   let { game }: { game: GameController } = $props();
   const v = $derived(game.player.view);
   const lvl = $derived(v.inBonus ? GAME.levels[v.level] : null);
@@ -15,7 +16,9 @@
 <div class="hud" aria-label="Round status">
   <div class="block round-win">
     <div class="label">{game.t('label.win')}</div>
-    <div class="value win" aria-live="polite">{game.fmtBook(v.roundWin + v.spinBase)}</div>
+    <div class="value win" data-win-target>
+      <CountUp value={v.roundWin + v.spinBase} format={(a) => game.fmtBook(a)} instant={game.phase !== 'playing' && game.phase !== 'replay-playing'} />
+    </div>
   </div>
 
   {#if v.inBonus}
@@ -37,9 +40,9 @@
           {/each}
         </div>
       {:else if lvl?.cascade === 'persistent'}
-        <div class="value big">×{v.persistentMult}</div>
+        {#key v.persistentMult}<div class="value big bump">×{v.persistentMult}</div>{/key}
       {:else}
-        <div class="value big">×{v.globalMult}</div>
+        {#key v.globalMult}<div class="value big bump">×{v.globalMult}</div>{/key}
       {/if}
     </div>
   {/if}
@@ -105,8 +108,11 @@
     opacity: 0.9;
     pointer-events: none;
   }
-  .win { color: var(--lime); font-size: 1.15rem; }
+  .win { color: var(--lime); font-size: 1.15rem; transform-origin: left center; }
   .big { font-size: 1.6rem; color: var(--accent); }
+  .bump { display: inline-block; animation: bump 0.5s ease-out; }
+  @keyframes bump { 0% { transform: scale(1.5); text-shadow: 0 0 18px var(--accent); } 100% { transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .bump { animation: none; } }
   .phase { color: var(--orange); font-size: 0.72rem; letter-spacing: 0.1em; margin-top: 2px; }
   .ladder { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
   .ladder span { padding: 2px 6px; border: 1px solid #24365c; border-radius: 4px; font-size: 0.8rem; color: var(--muted); }

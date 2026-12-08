@@ -144,3 +144,38 @@ test('replay fits a small popout', async ({ page }) => {
   const m = await page.evaluate(() => [document.documentElement.scrollHeight, innerHeight]);
   expect(m[0]).toBeLessThanOrEqual(m[1]);
 });
+
+test('a bonus starts with its rules card and waits for START', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('nexus49.settings.v1', JSON.stringify({ turbo: 0, sound: false })));
+  await page.goto(`${DEMO}?local=1`);
+  await waitIdle(page);
+  await page.getByRole('button', { name: 'DEV' }).click();
+  await page.getByRole('button', { name: 'breach', exact: true }).click();
+  const card = page.getByTestId('bonus-card');
+  await expect(card).toBeVisible({ timeout: 30_000 });
+  await expect(card).toContainText('BREACH');
+  await expect(card).toContainText('10 FREE SPINS');
+  // it waits for the player (no autoplay, no turbo)
+  await page.waitForTimeout(3000);
+  await expect(card).toBeVisible();
+  await card.getByRole('button', { name: 'START' }).click();
+  await expect(card).toHaveCount(0);
+  await expect(page.locator('.shell')).toHaveAttribute('data-phase', 'playing');
+});
+
+test.describe('language', () => {
+  test.use({ locale: 'fr-FR' });
+
+  test('the browser language is used when the launch URL gives none', async ({ page }) => {
+    await page.goto(`${DEMO}?local=1`);
+    await expect(page.getByTestId('spin')).toHaveText('LANCER', { timeout: 30_000 });
+    await page.getByRole('button', { name: /règles/i }).click();
+    await expect(page.locator('.modal')).toContainText('COMMENT JOUER');
+  });
+
+  test('the lang parameter of the launch URL comes first', async ({ page }) => {
+    await page.goto(`${DEMO}?local=1&lang=en`);
+    await waitIdle(page);
+    await expect(page.getByTestId('spin')).toHaveText('SPIN');
+  });
+});

@@ -1,5 +1,6 @@
 /** Overlay state shared by the presenter and the Svelte components. */
 import type { EventOf, LevelKey } from './game/events';
+import type { CardInfo } from './game/player.svelte';
 
 export interface CrateState {
   id: number;
@@ -8,9 +9,26 @@ export interface CrateState {
   resolve: () => void;
 }
 
+export type CardState = CardInfo & {
+  id: number;
+  /** continues by itself after `ms` (turbo, autoplay, replay); null: waits for the player */
+  autoMs: number | null;
+  resolve: () => void;
+};
+
+export interface BigWinState {
+  id: number;
+  amount: number;
+  /** turbo, autoplay or replay: shorter hold, closes by itself sooner */
+  auto: boolean;
+  resolve: () => void;
+}
+
 export class UiState {
   banner = $state<{ title: string; detail?: string; tone?: string; id: number } | null>(null);
   crate = $state<CrateState | null>(null);
+  card = $state<CardState | null>(null);
+  bigWin = $state<BigWinState | null>(null);
   level = $state<LevelKey>('base');
   panel = $state<null | 'rules' | 'settings' | 'features' | 'dev'>(null);
   autoCrate = $state(false);
