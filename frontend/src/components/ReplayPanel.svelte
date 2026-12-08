@@ -35,7 +35,7 @@
 
 <style>
   .replay {
-    grid-row: 4;
+    grid-row: 5;
     display: flex;
     gap: 14px;
     align-items: center;

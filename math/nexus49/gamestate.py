@@ -80,6 +80,14 @@ class GameState(GeneralGameState):
         self.record_round(self.last_result)
         self.imprint_wins()
 
+    def check_repeat(self) -> None:
+        """SDK checks, plus the optional payout range of a criteria (x base bet, [lo, hi))."""
+        super().check_repeat()
+        if not self.repeat:
+            win_range = self.get_current_distribution_conditions().get("win_range")
+            if win_range is not None and not (win_range[0] <= self.final_win < win_range[1]):
+                self.repeat = True
+
     def record_round(self, res) -> None:
         """Force-file records: lets the front end and QA find books by feature."""
         reveal = res.events[0]

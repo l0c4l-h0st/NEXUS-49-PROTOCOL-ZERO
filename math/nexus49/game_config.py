@@ -17,11 +17,13 @@ Base modes (stable, dynamic, chaos and their *_boost versions):
 Feature modes (breach, overclock, collapse):
   bonus   the purchased bonus, natural tables
   wincap  as above, kept only if the round reaches the maximum win
+  bigwin  (breach only) re-weighted tables as for wincap, kept only if the round
+          pays at least BIGWIN_MIN_X but less than the maximum win
 
 `quota` only decides how many books of each criteria are simulated. The weight of
-each book in the published lookup table is set afterwards by tools/balance.py from
-the probability of its criteria (importance weighting, documented in
-documentation/MATH_REPORT.md).
+each book in the published lookup table is set afterwards by balance.py from the
+probability of its criteria (importance weighting, documented in
+documentation/04_RAPPORT_MATHEMATIQUE.md).
 """
 
 import os
@@ -36,7 +38,7 @@ from src.config.config import Config  # noqa: E402
 from src.config.distributions import Distribution  # noqa: E402
 
 from n49 import paytable as n49_paytable  # noqa: E402
-from n49.config import WINCAP_X, build_game  # noqa: E402
+from n49.config import BIGWIN_MIN_X, WINCAP_X, build_game  # noqa: E402
 from n49.symbols import (  # noqa: E402
     CRATE,
     ENERGY_CORE,
@@ -54,6 +56,10 @@ TARGET_RTP = 0.967  # published RTP must stay <= this (Stake Engine band 96.0%-9
 
 BASE_QUOTAS = {"wincap": 0.005, "k6": 0.035, "k5": 0.06, "k4": 0.10, "k3": 0.20, "k0": 0.60}
 FEATURE_QUOTAS = {"wincap": 0.004, "bonus": 0.996}
+# Feature modes whose natural books leave a gap between ~10,000x and the max win:
+# an extra criteria of rounds in [BIGWIN_MIN_X, max win), generated like the
+# max-win books (re-weighted tables, same rules), fills that range.
+FEATURE_BIGWIN_QUOTA = {"breach": 0.02}
 
 
 def _dist(criteria: str, quota: float, conditions: dict, win_criteria=None) -> Distribution:
@@ -77,11 +83,14 @@ def base_distributions() -> list:
     ]
 
 
-def feature_distributions() -> list:
-    return [
-        _dist("wincap", FEATURE_QUOTAS["wincap"], {"bias": True, "force_freegame": True}, float(WINCAP_X)),
-        _dist("bonus", FEATURE_QUOTAS["bonus"], {"force_freegame": True}),
-    ]
+def feature_distributions(mode_name: str) -> list:
+    dists = [_dist("wincap", FEATURE_QUOTAS["wincap"], {"bias": True, "force_freegame": True}, float(WINCAP_X))]
+    big = FEATURE_BIGWIN_QUOTA.get(mode_name, 0.0)
+    if big:
+        conditions = {"bias": True, "force_freegame": True, "win_range": (BIGWIN_MIN_X, WINCAP_X)}
+        dists.append(_dist("bigwin", big, conditions))
+    dists.append(_dist("bonus", FEATURE_QUOTAS["bonus"] - big, {"force_freegame": True}))
+    return dists
 
 
 class GameConfig(Config):
@@ -135,6 +144,6 @@ class GameConfig(Config):
                     auto_close_disabled=False,
                     is_feature=not bool(mode.buy_level),
                     is_buybonus=bool(mode.buy_level),
-                    distributions=feature_distributions() if mode.buy_level else base_distributions(),
+                    distributions=feature_distributions(mode.name) if mode.buy_level else base_distributions(),
                 )
             )

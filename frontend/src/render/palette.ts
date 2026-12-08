@@ -1,4 +1,4 @@
-/** Art-direction palette (see documentation/ART_DIRECTION.md). */
+/** Art-direction palette (see documentation/07_DIRECTION_ARTISTIQUE.md). */
 export const C = {
   night: 0x080b14,
   cyan: 0x00c8ff,

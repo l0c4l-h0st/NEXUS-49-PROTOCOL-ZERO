@@ -239,7 +239,8 @@ export class GridRenderer {
       this.floatText(`${fmt(w.win)}${mult}`, p.x, p.y, C.white, Math.max(14, this.cell * 0.32));
     }
     await this.tween(650, (t) => {
-      g.alpha = this.motion.reducedFlash ? 1 : 0.55 + 0.45 * Math.abs(Math.sin(t * Math.PI * 2));
+      // one smooth rise and fall per highlight, whatever the speed: no strobing in turbo
+      g.alpha = this.motion.reducedFlash ? 1 : 0.55 + 0.45 * Math.sin(t * Math.PI);
     });
   }
 
@@ -328,7 +329,7 @@ export class GridRenderer {
       g.circle(p.x, p.y, this.cell * 0.48).stroke({ color, width: 4 });
     }
     await this.tween(600, (t) => {
-      g.alpha = this.motion.reducedFlash ? 1 - t * 0.5 : Math.abs(Math.sin(t * Math.PI * 3));
+      g.alpha = this.motion.reducedFlash ? 1 - t * 0.5 : Math.sin(t * Math.PI);
     });
     g.destroy();
   }

@@ -24,7 +24,7 @@ import zstandard
 GAME_DIR = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, GAME_DIR)
 
-from n49.config import WINCAP, build_game  # noqa: E402
+from n49.config import BIGWIN_MIN_X, WINCAP, build_game  # noqa: E402
 from n49.replay import verify_events  # noqa: E402
 
 GAME = build_game()
@@ -62,6 +62,8 @@ def check_book(args):
             assert sc == 6 and levels[0] == "protocol"
     if crit == "wincap":
         assert summary["capped"] and pay == WINCAP
+    if crit == "bigwin":
+        assert BIGWIN_MIN_X * 100 <= pay < WINCAP and not summary["capped"]
     return crit, pay, summary["capped"], len(line)
 
 
@@ -86,7 +88,11 @@ def main():
     ap.add_argument("--jobs", type=int, default=os.cpu_count() or 2)
     args = ap.parse_args()
     modes = [m for m in args.modes.split(",") if m] or [m.name for m in GAME.modes]
+    report_path = os.path.join(GAME_DIR, "library", "verify_report.json")
     report = {}
+    if os.path.exists(report_path):  # keep the results of modes not verified in this run
+        with open(report_path, encoding="UTF-8") as f:
+            report = json.load(f)
     with Pool(args.jobs) as pool:
         for mode_name in modes:
             pays = lut_payouts(mode_name)
@@ -102,7 +108,7 @@ def main():
                 biggest = max(biggest, size)
             report[mode_name] = {"verified": n, "books": len(pays), "capped": capped, "largest_book_bytes": biggest}
             print(f"[verify] {mode_name:14s} {n:>7} books re-evaluated OK (capped {capped}, largest {biggest/1024:.0f} KiB)")
-    with open(os.path.join(GAME_DIR, "library", "verify_report.json"), "w", encoding="UTF-8") as f:
+    with open(report_path, "w", encoding="UTF-8") as f:
         json.dump(report, f, indent=2)
 
 

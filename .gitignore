@@ -4,7 +4,7 @@ __pycache__/
 .pytest_cache/
 math/.venv/
 math/.sdk/
-# SDK outputs (large); summaries are copied to simulations/ and documentation/reports/
+# SDK outputs (large); summaries are copied to simulations/ by math/nexus49/report.py
 math/nexus49/library/
 math/nexus49/*.prof
 # Node

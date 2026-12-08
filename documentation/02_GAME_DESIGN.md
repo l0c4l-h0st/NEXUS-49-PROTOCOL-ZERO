@@ -171,13 +171,16 @@ symbole bas en symbole haut sur toute la grille.
 | `dynamic` | 1× | équilibre (profil par défaut) |
 | `chaos` | 1× | bonus plus rares, multiplicateurs plus forts |
 | `stable_boost`, `dynamic_boost`, `chaos_boost` | 3× | plus de déclenchements BREACH/OVERCLOCK/SYSTEM COLLAPSE ; **la probabilité de PROTOCOL ZERO n'augmente pas** ; confirmation obligatoire |
-| `breach` | ~70× | démarre BREACH (profil dynamic) ; confirmation obligatoire |
-| `overclock` | ~250× | démarre OVERCLOCK |
-| `collapse` | ~800× | démarre SYSTEM COLLAPSE |
+| `breach` | 75× | démarre BREACH (profil dynamic) ; confirmation obligatoire |
+| `overclock` | 261× | démarre OVERCLOCK ; confirmation obligatoire |
+| `collapse` | 780× | démarre SYSTEM COLLAPSE ; confirmation obligatoire |
 
-Les coûts exacts des fonctions sont calculés à partir des simulations publiées
-(`coût = gain moyen / 0,96699`, arrondi) et affichés dans le rapport mathématique, dans les
-règles du jeu et dans la fenêtre de confirmation. Un bonus acheté peut monter de niveau
+Les coûts des fonctions sont calculés à partir des simulations publiées
+(`math/nexus49/balance.py`) : gain moyen attendu du bonus divisé par 0,96699, **arrondi à
+l'entier supérieur**, puis la probabilité du gain maximal est ajustée pour que le RTP soit
+exactement 96,699 %. Ils sont affichés dans le rapport mathématique, dans les règles du jeu
+et dans la fenêtre de confirmation, et un test vérifie qu'ils sont identiques dans la
+configuration et dans `index.json`. Un bonus acheté peut monter de niveau
 (BREACH → OVERCLOCK → SYSTEM COLLAPSE) mais **jamais vers PROTOCOL ZERO**.
 
 ## 10. Expérience joueur

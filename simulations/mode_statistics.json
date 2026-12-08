@@ -1,0 +1,1442 @@
+{
+  "stable": {
+    "mode": "stable",
+    "cost": 1.0,
+    "books": 100000,
+    "rtp": 0.9669899999533408,
+    "rtp_exact": "5574317828429719391/5764607523034045000",
+    "rtp_base_game": 0.40682290720058456,
+    "rtp_bonus": 0.5601670927527562,
+    "hit_rate": 0.341337794730719,
+    "hit_one_in": 2.93,
+    "maxwin_probability": 1.182539679026079e-07,
+    "maxwin_one_in": 8456376,
+    "distinct_payouts": 9702,
+    "levels": {
+      "breach": {
+        "probability": 0.004982777043975065,
+        "one_in": 200.7
+      },
+      "overclock": {
+        "probability": 0.0015218231555082686,
+        "one_in": 657.1
+      },
+      "collapse": {
+        "probability": 0.00033021565842011755,
+        "one_in": 3028.3
+      },
+      "protocol": {
+        "probability": 5.111111108131896e-06,
+        "one_in": 195652.2
+      }
+    },
+    "distribution": [
+      {
+        "range": [
+          0,
+          0
+        ],
+        "probability": 0.658662205269281,
+        "one_in": 1.5,
+        "books": 39756
+      },
+      {
+        "range": [
+          0,
+          1
+        ],
+        "probability": 0.25409838158002956,
+        "one_in": 3.9,
+        "books": 15347
+      },
+      {
+        "range": [
+          1,
+          2
+        ],
+        "probability": 0.03838974441188936,
+        "one_in": 26.0,
+        "books": 2332
+      },
+      {
+        "range": [
+          2,
+          5
+        ],
+        "probability": 0.029003877908621935,
+        "one_in": 34.5,
+        "books": 1958
+      },
+      {
+        "range": [
+          5,
+          10
+        ],
+        "probability": 0.009238171821003005,
+        "one_in": 108.2,
+        "books": 1685
+      },
+      {
+        "range": [
+          10,
+          20
+        ],
+        "probability": 0.004218935747921443,
+        "one_in": 237.0,
+        "books": 4223
+      },
+      {
+        "range": [
+          20,
+          50
+        ],
+        "probability": 0.003460351720124132,
+        "one_in": 289.0,
+        "books": 10086
+      },
+      {
+        "range": [
+          50,
+          100
+        ],
+        "probability": 0.0016010284099467768,
+        "one_in": 624.6,
+        "books": 6977
+      },
+      {
+        "range": [
+          100,
+          500
+        ],
+        "probability": 0.0011534556384766553,
+        "one_in": 867.0,
+        "books": 10777
+      },
+      {
+        "range": [
+          500,
+          1000
+        ],
+        "probability": 0.00012749535220897283,
+        "one_in": 7843.4,
+        "books": 3290
+      },
+      {
+        "range": [
+          1000,
+          5000
+        ],
+        "probability": 4.440564357653117e-05,
+        "one_in": 22519.7,
+        "books": 2729
+      },
+      {
+        "range": [
+          5000,
+          10000
+        ],
+        "probability": 1.3216538987098367e-06,
+        "one_in": 756627.7,
+        "books": 233
+      },
+      {
+        "range": [
+          10000,
+          100000
+        ],
+        "probability": 5.065890540572286e-07,
+        "one_in": 1973986.6,
+        "books": 102
+      },
+      {
+        "range": [
+          100000,
+          null
+        ],
+        "probability": 1.182539679026079e-07,
+        "one_in": 8456375.9,
+        "books": 505
+      }
+    ]
+  },
+  "dynamic": {
+    "mode": "dynamic",
+    "cost": 1.0,
+    "books": 100000,
+    "rtp": 0.9669899999616908,
+    "rtp_exact": "11148635656955373969/11529215046067745000",
+    "rtp_base_game": 0.4569501781179053,
+    "rtp_bonus": 0.5100398218437855,
+    "hit_rate": 0.32336016624927,
+    "hit_one_in": 3.09,
+    "maxwin_probability": 1.50561904510754e-07,
+    "maxwin_one_in": 6641786,
+    "distinct_payouts": 10437,
+    "levels": {
+      "breach": {
+        "probability": 0.0036903550492721027,
+        "one_in": 271.0
+      },
+      "overclock": {
+        "probability": 0.001121776350206663,
+        "one_in": 891.4
+      },
+      "collapse": {
+        "probability": 0.0002390592428103214,
+        "one_in": 4183.1
+      },
+      "protocol": {
+        "probability": 6.833333330170679e-06,
+        "one_in": 146341.5
+      }
+    },
+    "distribution": [
+      {
+        "range": [
+          0,
+          0
+        ],
+        "probability": 0.67663983375073,
+        "one_in": 1.5,
+        "books": 40778
+      },
+      {
+        "range": [
+          0,
+          1
+        ],
+        "probability": 0.2409343991063422,
+        "one_in": 4.2,
+        "books": 14523
+      },
+      {
+        "range": [
+          1,
+          2
+        ],
+        "probability": 0.03634113953438213,
+        "one_in": 27.5,
+        "books": 2207
+      },
+      {
+        "range": [
+          2,
+          5
+        ],
+        "probability": 0.026478252043420594,
+        "one_in": 37.8,
+        "books": 1779
+      },
+      {
+        "range": [
+          5,
+          10
+        ],
+        "probability": 0.008629119626375026,
+        "one_in": 115.9,
+        "books": 1526
+      },
+      {
+        "range": [
+          10,
+          20
+        ],
+        "probability": 0.004267305199697826,
+        "one_in": 234.3,
+        "books": 3784
+      },
+      {
+        "range": [
+          20,
+          50
+        ],
+        "probability": 0.0037329334951964207,
+        "one_in": 267.9,
+        "books": 9473
+      },
+      {
+        "range": [
+          50,
+          100
+        ],
+        "probability": 0.0016263294975824196,
+        "one_in": 614.9,
+        "books": 7115
+      },
+      {
+        "range": [
+          100,
+          500
+        ],
+        "probability": 0.0011915212727498811,
+        "one_in": 839.3,
+        "books": 10968
+      },
+      {
+        "range": [
+          500,
+          1000
+        ],
+        "probability": 0.00010207671500385203,
+        "one_in": 9796.6,
+        "books": 3508
+      },
+      {
+        "range": [
+          1000,
+          5000
+        ],
+        "probability": 5.477831717822995e-05,
+        "one_in": 18255.4,
+        "books": 3313
+      },
+      {
+        "range": [
+          5000,
+          10000
+        ],
+        "probability": 1.6720942157337155e-06,
+        "one_in": 598052.4,
+        "books": 338
+      },
+      {
+        "range": [
+          10000,
+          100000
+        ],
+        "probability": 4.88785221166642e-07,
+        "one_in": 2045888.4,
+        "books": 179
+      },
+      {
+        "range": [
+          100000,
+          null
+        ],
+        "probability": 1.50561904510754e-07,
+        "one_in": 6641786.3,
+        "books": 509
+      }
+    ]
+  },
+  "chaos": {
+    "mode": "chaos",
+    "cost": 1.0,
+    "books": 100000,
+    "rtp": 0.966989999978165,
+    "rtp_exact": "2787158914286464951/2882303761517078750",
+    "rtp_base_game": 0.3753836698695538,
+    "rtp_bonus": 0.5916063301086112,
+    "hit_rate": 0.2874405199465071,
+    "hit_one_in": 3.48,
+    "maxwin_probability": 1.9523809514400676e-07,
+    "maxwin_one_in": 5121951,
+    "distinct_payouts": 11413,
+    "levels": {
+      "breach": {
+        "probability": 0.0033233967027327285,
+        "one_in": 300.9
+      },
+      "overclock": {
+        "probability": 0.0010276496504300053,
+        "one_in": 973.1
+      },
+      "collapse": {
+        "probability": 0.0002209920355489137,
+        "one_in": 4525.0
+      },
+      "protocol": {
+        "probability": 1.0166666664351286e-05,
+        "one_in": 98360.7
+      }
+    },
+    "distribution": [
+      {
+        "range": [
+          0,
+          0
+        ],
+        "probability": 0.7125594800534929,
+        "one_in": 1.4,
+        "books": 42924
+      },
+      {
+        "range": [
+          0,
+          1
+        ],
+        "probability": 0.22324368128667826,
+        "one_in": 4.5,
+        "books": 13453
+      },
+      {
+        "range": [
+          1,
+          2
+        ],
+        "probability": 0.029118590751231334,
+        "one_in": 34.3,
+        "books": 1766
+      },
+      {
+        "range": [
+          2,
+          5
+        ],
+        "probability": 0.019742985507501448,
+        "one_in": 50.7,
+        "books": 1348
+      },
+      {
+        "range": [
+          5,
+          10
+        ],
+        "probability": 0.006058020730302578,
+        "one_in": 165.1,
+        "books": 1145
+      },
+      {
+        "range": [
+          10,
+          20
+        ],
+        "probability": 0.0036284615685635967,
+        "one_in": 275.6,
+        "books": 3009
+      },
+      {
+        "range": [
+          20,
+          50
+        ],
+        "probability": 0.0028191250381399834,
+        "one_in": 354.7,
+        "books": 8365
+      },
+      {
+        "range": [
+          50,
+          100
+        ],
+        "probability": 0.0013238154516789767,
+        "one_in": 755.4,
+        "books": 7464
+      },
+      {
+        "range": [
+          100,
+          500
+        ],
+        "probability": 0.001303319052235655,
+        "one_in": 767.3,
+        "books": 11613
+      },
+      {
+        "range": [
+          500,
+          1000
+        ],
+        "probability": 0.00010860827389013128,
+        "one_in": 9207.4,
+        "books": 3634
+      },
+      {
+        "range": [
+          1000,
+          5000
+        ],
+        "probability": 8.871358179367848e-05,
+        "one_in": 11272.2,
+        "books": 4053
+      },
+      {
+        "range": [
+          5000,
+          10000
+        ],
+        "probability": 3.939067933683583e-06,
+        "one_in": 253867.2,
+        "books": 411
+      },
+      {
+        "range": [
+          10000,
+          100000
+        ],
+        "probability": 1.0643984626078146e-06,
+        "one_in": 939497.8,
+        "books": 305
+      },
+      {
+        "range": [
+          100000,
+          null
+        ],
+        "probability": 1.9523809514400676e-07,
+        "one_in": 5121951.2,
+        "books": 510
+      }
+    ]
+  },
+  "stable_boost": {
+    "mode": "stable_boost",
+    "cost": 3.0,
+    "books": 100000,
+    "rtp": 0.9669899999908191,
+    "rtp_exact": "33445906971873935507/34587645138203580000",
+    "rtp_base_game": 0.12307239391644745,
+    "rtp_bonus": 0.8439176060743717,
+    "hit_rate": 0.3539124458960651,
+    "hit_one_in": 2.83,
+    "maxwin_probability": 3.3469841251994695e-07,
+    "maxwin_one_in": 2987764,
+    "distinct_payouts": 9699,
+    "levels": {
+      "breach": {
+        "probability": 0.022940551993572665,
+        "one_in": 43.6
+      },
+      "overclock": {
+        "probability": 0.006990417657153942,
+        "one_in": 143.1
+      },
+      "collapse": {
+        "probability": 0.0015065723348904835,
+        "one_in": 663.8
+      },
+      "protocol": {
+        "probability": 5.111111100325742e-06,
+        "one_in": 195652.2
+      }
+    },
+    "distribution": [
+      {
+        "range": [
+          0,
+          0
+        ],
+        "probability": 0.6460875541039349,
+        "one_in": 1.5,
+        "books": 39855
+      },
+      {
+        "range": [
+          0,
+          1
+        ],
+        "probability": 0.24959187020615753,
+        "one_in": 4.0,
+        "books": 15405
+      },
+      {
+        "range": [
+          1,
+          2
+        ],
+        "probability": 0.03827352649772822,
+        "one_in": 26.1,
+        "books": 2381
+      },
+      {
+        "range": [
+          2,
+          5
+        ],
+        "probability": 0.026774841308932373,
+        "one_in": 37.3,
+        "books": 1840
+      },
+      {
+        "range": [
+          5,
+          10
+        ],
+        "probability": 0.007998910745856885,
+        "one_in": 125.0,
+        "books": 1584
+      },
+      {
+        "range": [
+          10,
+          20
+        ],
+        "probability": 0.007810412164852086,
+        "one_in": 128.0,
+        "books": 4141
+      },
+      {
+        "range": [
+          20,
+          50
+        ],
+        "probability": 0.01182610355257655,
+        "one_in": 84.6,
+        "books": 10292
+      },
+      {
+        "range": [
+          50,
+          100
+        ],
+        "probability": 0.0062661315123216125,
+        "one_in": 159.6,
+        "books": 6959
+      },
+      {
+        "range": [
+          100,
+          500
+        ],
+        "probability": 0.004630316260727136,
+        "one_in": 216.0,
+        "books": 10657
+      },
+      {
+        "range": [
+          500,
+          1000
+        ],
+        "probability": 0.0005082700328747783,
+        "one_in": 1967.5,
+        "books": 3270
+      },
+      {
+        "range": [
+          1000,
+          5000
+        ],
+        "probability": 0.00022630222162899044,
+        "one_in": 4418.9,
+        "books": 2761
+      },
+      {
+        "range": [
+          5000,
+          10000
+        ],
+        "probability": 5.085318971296853e-06,
+        "one_in": 196644.5,
+        "books": 242
+      },
+      {
+        "range": [
+          10000,
+          100000
+        ],
+        "probability": 3.4137502510739743e-07,
+        "one_in": 2929329.7,
+        "books": 112
+      },
+      {
+        "range": [
+          100000,
+          null
+        ],
+        "probability": 3.3469841251994695e-07,
+        "one_in": 2987764.4,
+        "books": 501
+      }
+    ]
+  },
+  "dynamic_boost": {
+    "mode": "dynamic_boost",
+    "cost": 3.0,
+    "books": 100000,
+    "rtp": 0.9669899999885366,
+    "rtp_exact": "33445906971795262553/34587645138203865000",
+    "rtp_base_game": 0.15631822922911154,
+    "rtp_bonus": 0.8106717707594251,
+    "hit_rate": 0.33402358580101643,
+    "hit_one_in": 2.99,
+    "maxwin_probability": 4.110285711130163e-07,
+    "maxwin_one_in": 2432921,
+    "distinct_payouts": 10521,
+    "levels": {
+      "breach": {
+        "probability": 0.018024453614565283,
+        "one_in": 55.5
+      },
+      "overclock": {
+        "probability": 0.0055186649892286065,
+        "one_in": 181.2
+      },
+      "collapse": {
+        "probability": 0.0011831964799678988,
+        "one_in": 845.2
+      },
+      "protocol": {
+        "probability": 6.8333333223642985e-06,
+        "one_in": 146341.5
+      }
+    },
+    "distribution": [
+      {
+        "range": [
+          0,
+          0
+        ],
+        "probability": 0.6659764141989836,
+        "one_in": 1.5,
+        "books": 40836
+      },
+      {
+        "range": [
+          0,
+          1
+        ],
+        "probability": 0.23531983769166068,
+        "one_in": 4.2,
+        "books": 14435
+      },
+      {
+        "range": [
+          1,
+          2
+        ],
+        "probability": 0.03687477257523968,
+        "one_in": 27.1,
+        "books": 2284
+      },
+      {
+        "range": [
+          2,
+          5
+        ],
+        "probability": 0.025052476684825582,
+        "one_in": 39.9,
+        "books": 1724
+      },
+      {
+        "range": [
+          5,
+          10
+        ],
+        "probability": 0.008913840942333894,
+        "one_in": 112.2,
+        "books": 1475
+      },
+      {
+        "range": [
+          10,
+          20
+        ],
+        "probability": 0.007338519963956556,
+        "one_in": 136.3,
+        "books": 3709
+      },
+      {
+        "range": [
+          20,
+          50
+        ],
+        "probability": 0.009612027676777003,
+        "one_in": 104.0,
+        "books": 9414
+      },
+      {
+        "range": [
+          50,
+          100
+        ],
+        "probability": 0.005425287197089483,
+        "one_in": 184.3,
+        "books": 7118
+      },
+      {
+        "range": [
+          100,
+          500
+        ],
+        "probability": 0.004704660690375822,
+        "one_in": 212.6,
+        "books": 11142
+      },
+      {
+        "range": [
+          500,
+          1000
+        ],
+        "probability": 0.00048637018644614056,
+        "one_in": 2056.0,
+        "books": 3505
+      },
+      {
+        "range": [
+          1000,
+          5000
+        ],
+        "probability": 0.00028786122305360357,
+        "one_in": 3473.9,
+        "books": 3311
+      },
+      {
+        "range": [
+          5000,
+          10000
+        ],
+        "probability": 5.6574564928689895e-06,
+        "one_in": 176757.9,
+        "books": 337
+      },
+      {
+        "range": [
+          10000,
+          100000
+        ],
+        "probability": 1.862484194009667e-06,
+        "one_in": 536917.3,
+        "books": 204
+      },
+      {
+        "range": [
+          100000,
+          null
+        ],
+        "probability": 4.110285711130163e-07,
+        "one_in": 2432920.9,
+        "books": 506
+      }
+    ]
+  },
+  "chaos_boost": {
+    "mode": "chaos_boost",
+    "cost": 3.0,
+    "books": 100000,
+    "rtp": 0.9669899999867541,
+    "rtp_exact": "33445906971733898519/34587645138204165000",
+    "rtp_base_game": 0.11842558789431808,
+    "rtp_bonus": 0.8485644120924359,
+    "hit_rate": 0.296856020812245,
+    "hit_one_in": 3.37,
+    "maxwin_probability": 5.497142853781227e-07,
+    "maxwin_one_in": 1819127,
+    "distinct_payouts": 11474,
+    "levels": {
+      "breach": {
+        "probability": 0.015366675224469937,
+        "one_in": 65.1
+      },
+      "overclock": {
+        "probability": 0.00469935276634401,
+        "one_in": 212.8
+      },
+      "collapse": {
+        "probability": 0.001019510224573795,
+        "one_in": 980.9
+      },
+      "protocol": {
+        "probability": 1.016666665220845e-05,
+        "one_in": 98360.7
+      }
+    },
+    "distribution": [
+      {
+        "range": [
+          0,
+          0
+        ],
+        "probability": 0.703143979187755,
+        "one_in": 1.4,
+        "books": 42977
+      },
+      {
+        "range": [
+          0,
+          1
+        ],
+        "probability": 0.2199472552779396,
+        "one_in": 4.5,
+        "books": 13448
+      },
+      {
+        "range": [
+          1,
+          2
+        ],
+        "probability": 0.027479841984437287,
+        "one_in": 36.4,
+        "books": 1695
+      },
+      {
+        "range": [
+          2,
+          5
+        ],
+        "probability": 0.019548858433269603,
+        "one_in": 51.2,
+        "books": 1345
+      },
+      {
+        "range": [
+          5,
+          10
+        ],
+        "probability": 0.006752429076212445,
+        "one_in": 148.1,
+        "books": 1251
+      },
+      {
+        "range": [
+          10,
+          20
+        ],
+        "probability": 0.005211458615576983,
+        "one_in": 191.9,
+        "books": 3110
+      },
+      {
+        "range": [
+          20,
+          50
+        ],
+        "probability": 0.007233731117114031,
+        "one_in": 138.2,
+        "books": 8325
+      },
+      {
+        "range": [
+          50,
+          100
+        ],
+        "probability": 0.00505943489683338,
+        "one_in": 197.7,
+        "books": 7413
+      },
+      {
+        "range": [
+          100,
+          500
+        ],
+        "probability": 0.004770043178073627,
+        "one_in": 209.6,
+        "books": 11420
+      },
+      {
+        "range": [
+          500,
+          1000
+        ],
+        "probability": 0.0005153223301145241,
+        "one_in": 1940.5,
+        "books": 3693
+      },
+      {
+        "range": [
+          1000,
+          5000
+        ],
+        "probability": 0.0003232727673291948,
+        "one_in": 3093.4,
+        "books": 4067
+      },
+      {
+        "range": [
+          5000,
+          10000
+        ],
+        "probability": 1.0107163279436861e-05,
+        "one_in": 98939.7,
+        "books": 467
+      },
+      {
+        "range": [
+          10000,
+          100000
+        ],
+        "probability": 3.7162577795330587e-06,
+        "one_in": 269087.9,
+        "books": 271
+      },
+      {
+        "range": [
+          100000,
+          null
+        ],
+        "probability": 5.497142853781227e-07,
+        "one_in": 1819126.8,
+        "books": 518
+      }
+    ]
+  },
+  "breach": {
+    "mode": "breach",
+    "cost": 75.0,
+    "books": 100000,
+    "rtp": 0.9669899999991418,
+    "rtp_exact": "836147674304062345813/864691128455107500000",
+    "rtp_base_game": 0.0,
+    "rtp_bonus": 0.9669899999991418,
+    "hit_rate": 1.0,
+    "hit_one_in": 1.0,
+    "maxwin_probability": 1.2884538867123545e-05,
+    "maxwin_one_in": 77612,
+    "distinct_payouts": 6816,
+    "levels": {
+      "breach": {
+        "probability": 1.0,
+        "one_in": 1.0
+      },
+      "overclock": {
+        "probability": 0.13841520737432625,
+        "one_in": 7.2
+      },
+      "collapse": {
+        "probability": 0.014821997729608787,
+        "one_in": 67.5
+      },
+      "protocol": {
+        "probability": 0.0,
+        "one_in": null
+      }
+    },
+    "distribution": [
+      {
+        "range": [
+          0,
+          0
+        ],
+        "probability": 0.0,
+        "one_in": null,
+        "books": 0
+      },
+      {
+        "range": [
+          0,
+          1
+        ],
+        "probability": 0.00011270180299052729,
+        "one_in": 8873.0,
+        "books": 11
+      },
+      {
+        "range": [
+          1,
+          2
+        ],
+        "probability": 0.0005430177780452679,
+        "one_in": 1841.6,
+        "books": 53
+      },
+      {
+        "range": [
+          2,
+          5
+        ],
+        "probability": 0.008647301974909549,
+        "one_in": 115.6,
+        "books": 844
+      },
+      {
+        "range": [
+          5,
+          10
+        ],
+        "probability": 0.042027526897012994,
+        "one_in": 23.8,
+        "books": 4102
+      },
+      {
+        "range": [
+          10,
+          20
+        ],
+        "probability": 0.15095894229658446,
+        "one_in": 6.6,
+        "books": 14734
+      },
+      {
+        "range": [
+          20,
+          50
+        ],
+        "probability": 0.3869462721402949,
+        "one_in": 2.6,
+        "books": 37767
+      },
+      {
+        "range": [
+          50,
+          100
+        ],
+        "probability": 0.24318999961665053,
+        "one_in": 4.1,
+        "books": 23736
+      },
+      {
+        "range": [
+          100,
+          500
+        ],
+        "probability": 0.15774154171292346,
+        "one_in": 6.3,
+        "books": 15396
+      },
+      {
+        "range": [
+          500,
+          1000
+        ],
+        "probability": 0.007469055852735854,
+        "one_in": 133.9,
+        "books": 729
+      },
+      {
+        "range": [
+          1000,
+          5000
+        ],
+        "probability": 0.002254036059810546,
+        "one_in": 443.6,
+        "books": 220
+      },
+      {
+        "range": [
+          5000,
+          10000
+        ],
+        "probability": 7.17193291757901e-05,
+        "one_in": 13943.2,
+        "books": 7
+      },
+      {
+        "range": [
+          10000,
+          100000
+        ],
+        "probability": 2.499999999898497e-05,
+        "one_in": 40000.0,
+        "books": 2000
+      },
+      {
+        "range": [
+          100000,
+          null
+        ],
+        "probability": 1.2884538867123545e-05,
+        "one_in": 77612.4,
+        "books": 401
+      }
+    ]
+  },
+  "overclock": {
+    "mode": "overclock",
+    "cost": 261.0,
+    "books": 100000,
+    "rtp": 0.9669899999999602,
+    "rtp_exact": "90931059580644802843/94035160219494049875",
+    "rtp_base_game": 0.0,
+    "rtp_bonus": 0.9669899999999602,
+    "hit_rate": 0.9999799198613236,
+    "hit_one_in": 1.0,
+    "maxwin_probability": 1.9133987069873446e-05,
+    "maxwin_one_in": 52263,
+    "distinct_payouts": 11970,
+    "levels": {
+      "breach": {
+        "probability": 0.0,
+        "one_in": null
+      },
+      "overclock": {
+        "probability": 1.0,
+        "one_in": 1.0
+      },
+      "collapse": {
+        "probability": 0.15632275156542963,
+        "one_in": 6.4
+      },
+      "protocol": {
+        "probability": 0.0,
+        "one_in": null
+      }
+    },
+    "distribution": [
+      {
+        "range": [
+          0,
+          0
+        ],
+        "probability": 2.008013867635077e-05,
+        "one_in": 49800.5,
+        "books": 2
+      },
+      {
+        "range": [
+          0,
+          1
+        ],
+        "probability": 0.00052208360558512,
+        "one_in": 1915.4,
+        "books": 52
+      },
+      {
+        "range": [
+          1,
+          2
+        ],
+        "probability": 0.0009638466564648369,
+        "one_in": 1037.5,
+        "books": 96
+      },
+      {
+        "range": [
+          2,
+          5
+        ],
+        "probability": 0.0052208360558512,
+        "one_in": 191.5,
+        "books": 520
+      },
+      {
+        "range": [
+          5,
+          10
+        ],
+        "probability": 0.015260905394026584,
+        "one_in": 65.5,
+        "books": 1520
+      },
+      {
+        "range": [
+          10,
+          20
+        ],
+        "probability": 0.04254981385518728,
+        "one_in": 23.5,
+        "books": 4238
+      },
+      {
+        "range": [
+          20,
+          50
+        ],
+        "probability": 0.15418534482635937,
+        "one_in": 6.5,
+        "books": 15357
+      },
+      {
+        "range": [
+          50,
+          100
+        ],
+        "probability": 0.2129498706626999,
+        "one_in": 4.7,
+        "books": 21210
+      },
+      {
+        "range": [
+          100,
+          500
+        ],
+        "probability": 0.45402197554162904,
+        "one_in": 2.2,
+        "books": 45221
+      },
+      {
+        "range": [
+          500,
+          1000
+        ],
+        "probability": 0.07621416634608934,
+        "one_in": 13.1,
+        "books": 7591
+      },
+      {
+        "range": [
+          1000,
+          5000
+        ],
+        "probability": 0.03669645343103103,
+        "one_in": 27.3,
+        "books": 3655
+      },
+      {
+        "range": [
+          5000,
+          10000
+        ],
+        "probability": 0.0010642473498465909,
+        "one_in": 939.6,
+        "books": 106
+      },
+      {
+        "range": [
+          10000,
+          100000
+        ],
+        "probability": 0.0003112421494834369,
+        "one_in": 3212.9,
+        "books": 31
+      },
+      {
+        "range": [
+          100000,
+          null
+        ],
+        "probability": 1.9133987069873446e-05,
+        "one_in": 52263.0,
+        "books": 401
+      }
+    ]
+  },
+  "collapse": {
+    "mode": "collapse",
+    "cost": 780.0,
+    "books": 100000,
+    "rtp": 0.9669899999999775,
+    "rtp_exact": "724661317730818160153/749398977994431180000",
+    "rtp_base_game": 0.0,
+    "rtp_bonus": 0.9669899999999775,
+    "hit_rate": 1.0,
+    "hit_one_in": 1.0,
+    "maxwin_probability": 1.3578904406215401e-05,
+    "maxwin_one_in": 73644,
+    "distinct_payouts": 21616,
+    "levels": {
+      "breach": {
+        "probability": 0.0,
+        "one_in": null
+      },
+      "overclock": {
+        "probability": 0.0,
+        "one_in": null
+      },
+      "collapse": {
+        "probability": 1.0,
+        "one_in": 1.0
+      },
+      "protocol": {
+        "probability": 0.0,
+        "one_in": null
+      }
+    },
+    "distribution": [
+      {
+        "range": [
+          0,
+          0
+        ],
+        "probability": 0.0,
+        "one_in": null,
+        "books": 0
+      },
+      {
+        "range": [
+          0,
+          1
+        ],
+        "probability": 0.0,
+        "one_in": null,
+        "books": 0
+      },
+      {
+        "range": [
+          1,
+          2
+        ],
+        "probability": 0.0,
+        "one_in": null,
+        "books": 0
+      },
+      {
+        "range": [
+          2,
+          5
+        ],
+        "probability": 0.0,
+        "one_in": null,
+        "books": 0
+      },
+      {
+        "range": [
+          5,
+          10
+        ],
+        "probability": 0.0,
+        "one_in": null,
+        "books": 0
+      },
+      {
+        "range": [
+          10,
+          20
+        ],
+        "probability": 0.0,
+        "one_in": null,
+        "books": 0
+      },
+      {
+        "range": [
+          20,
+          50
+        ],
+        "probability": 0.0013252965148708158,
+        "one_in": 754.5,
+        "books": 132
+      },
+      {
+        "range": [
+          50,
+          100
+        ],
+        "probability": 0.017058172566405422,
+        "one_in": 58.6,
+        "books": 1699
+      },
+      {
+        "range": [
+          100,
+          500
+        ],
+        "probability": 0.4566951709994606,
+        "one_in": 2.2,
+        "books": 45487
+      },
+      {
+        "range": [
+          500,
+          1000
+        ],
+        "probability": 0.3094768164725608,
+        "one_in": 3.2,
+        "books": 30824
+      },
+      {
+        "range": [
+          1000,
+          5000
+        ],
+        "probability": 0.21076230636491033,
+        "one_in": 4.7,
+        "books": 20992
+      },
+      {
+        "range": [
+          5000,
+          10000
+        ],
+        "probability": 0.0039658494194997895,
+        "one_in": 252.2,
+        "books": 395
+      },
+      {
+        "range": [
+          10000,
+          100000
+        ],
+        "probability": 0.0007028087578860386,
+        "one_in": 1422.9,
+        "books": 70
+      },
+      {
+        "range": [
+          100000,
+          null
+        ],
+        "probability": 1.3578904406215401e-05,
+        "one_in": 73643.6,
+        "books": 401
+      }
+    ]
+  }
+}

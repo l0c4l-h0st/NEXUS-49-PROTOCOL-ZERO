@@ -301,26 +301,32 @@
   },
   "breach": {
     "mode": "breach",
-    "cost": 74,
-    "rtp": 0.9669899999997399,
-    "rtp_exact": "2844824271197235473/2941937632445010400",
+    "cost": 75,
+    "rtp": 0.9669899999991418,
+    "rtp_exact": "836147674304062345813/864691128455107500000",
     "books": 100000,
     "criteria": {
       "bonus": {
-        "books": 99600,
-        "mean_x": 71.1924,
-        "probability": 0.9999963487966046,
+        "books": 97600,
+        "mean_x": 71.1241,
+        "probability": 0.9999723610795864,
         "one_in": 1.0
+      },
+      "bigwin": {
+        "books": 2000,
+        "mean_x": 45530.6549,
+        "probability": 2.5e-05,
+        "one_in": 40000.0
       },
       "wincap": {
         "books": 400,
         "mean_x": 100000.0,
-        "probability": 3.651203395375643e-06,
-        "one_in": 273882.3
+        "probability": 2.638920413621578e-06,
+        "one_in": 378942.8
       }
     },
-    "maxwin_probability": 1.3691327379084702e-05,
-    "maxwin_one_in": 73039,
+    "maxwin_probability": 1.2884538867123545e-05,
+    "maxwin_one_in": 77612,
     "protocol_probability": 0.0,
     "protocol_one_in": null
   },

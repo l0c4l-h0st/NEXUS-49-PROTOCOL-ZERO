@@ -24,6 +24,7 @@
   import SettingsPanel from './components/SettingsPanel.svelte';
   import FeatureMenu from './components/FeatureMenu.svelte';
   import ReplayPanel from './components/ReplayPanel.svelte';
+  import SessionInfo from './components/SessionInfo.svelte';
 
   const params = readParams(location.search, __DEMO__);
   let stageEl: HTMLDivElement;
@@ -127,6 +128,7 @@
   {/if}
 
   <TopBar {game} />
+  {#if game && !game.params.replay}<SessionInfo {game} />{/if}
 
   <main class="main">
     {#if game && !game.params.replay}
@@ -178,7 +180,7 @@
   .shell {
     height: 100%;
     display: grid;
-    grid-template-rows: auto auto 1fr auto;
+    grid-template-rows: auto auto auto 1fr auto; /* demo banner, top bar, session info, main, controls */
     background:
       radial-gradient(1200px 600px at 50% -10%, color-mix(in srgb, var(--accent) 18%, transparent), transparent),
       var(--night);
@@ -198,7 +200,7 @@
     letter-spacing: 0.05em;
   }
   .main {
-    grid-row: 3;
+    grid-row: 4;
     min-height: 0;
     display: grid;
     grid-template-columns: minmax(180px, 230px) 1fr minmax(180px, 230px);

@@ -12,6 +12,7 @@ from .tables import WeightTable
 
 WINCAP_X = 100_000  # maximum win in multiples of the base bet
 WINCAP = WINCAP_X * 100  # in book units
+BIGWIN_MIN_X = 10_000  # lower bound of the "bigwin" simulation criteria (x base bet)
 
 TRIGGER_LEVELS = {3: "breach", 4: "overclock", 5: "collapse", 6: "protocol"}
 LEVEL_NAMES = {
@@ -29,7 +30,7 @@ BIAS_STRENGTH = 2.5  # max-win book generation only (see make_bias)
 # Feature costs (x base bet): balanced from the published books by
 # nexus49/balance.py (cost = mean payout / target RTP, rounded up); run.py warns
 # when these values differ from the balanced ones.
-BUY_COSTS = {"breach": 74.0, "overclock": 261.0, "collapse": 780.0}
+BUY_COSTS = {"breach": 75.0, "overclock": 261.0, "collapse": 780.0}
 
 
 def W(**weights) -> WeightTable:

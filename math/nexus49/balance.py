@@ -21,7 +21,8 @@ scale. P(criteria) is:
   feature      P(wincap)   = solved so that the RTP equals TARGET_RTP_EXACT,
   modes                      after the cost has been chosen as the smallest whole
                              number of base bets giving P(wincap) >= 1 / 1,000,000
-               P(bonus)    = 1 - P(wincap)
+               P(bigwin)   = FEATURE_BIGWIN_P (modes with that criteria only)
+               P(bonus)    = 1 - P(wincap) - P(bigwin)
 
 The resulting RTP is computed exactly (integer arithmetic) from the written table.
 """
@@ -129,13 +130,24 @@ def solve_base(mode, stats, cost: Fraction, share: dict = None, protocol_target:
     return probs, {"scatter_scale": float(s)}
 
 
+# Probability of a round in [10,000x, max win) for feature modes that have a
+# "bigwin" criteria (see game_config.FEATURE_BIGWIN_QUOTA): a design value that
+# continues the natural tail of the mode (no gap below the max win).
+FEATURE_BIGWIN_P = {"breach": Fraction(1, 40_000)}
+
+
 def solve_feature(mode, stats):
     m_b = stats["bonus"]["mean"] / 100
     m_c = stats["wincap"]["mean"] / 100
-    cost = math.ceil((m_b + FEATURE_MIN_MAXWIN_P * (m_c - m_b)) / TARGET_RTP_EXACT)
-    p = (TARGET_RTP_EXACT * cost - m_b) / (m_c - m_b)
+    p_big = FEATURE_BIGWIN_P.get(mode.name, Fraction(0)) if "bigwin" in stats else Fraction(0)
+    big = p_big * (stats["bigwin"]["mean"] / 100 - m_b) if p_big else Fraction(0)
+    cost = math.ceil((m_b + big + FEATURE_MIN_MAXWIN_P * (m_c - m_b)) / TARGET_RTP_EXACT)
+    p = (TARGET_RTP_EXACT * cost - m_b - big) / (m_c - m_b)
     assert 0 < p < Fraction(1, 2000)
-    return {"wincap": p, "bonus": 1 - p}, {"cost": cost}
+    probs = {"wincap": p, "bonus": 1 - p - p_big}
+    if p_big:
+        probs["bigwin"] = p_big
+    return probs, {"cost": cost}
 
 
 def integer_weights(books, stats, probs):

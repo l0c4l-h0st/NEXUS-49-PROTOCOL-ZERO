@@ -52,6 +52,9 @@ export class GameController {
   roundMode = $state('');
   replayInfo = $state<null | { mode: string; cost: number; payoutMultiplier: number; amount: bigint }>(null);
   resumed = $state(false);
+  /** Session start (for the jurisdiction session timer) and balance at that time (net position). */
+  sessionStart = $state(0);
+  startBalance = $state<bigint | null>(null);
   /** Rounds finished in this session (played, resumed or replayed); exposed for UI tests. */
   rounds = $state(0);
   lang: Lang;
@@ -183,6 +186,9 @@ export class GameController {
       }
       this.balance = auth.balance.amount;
       this.currency = auth.balance.currency || this.params.currency || 'USD';
+      this.sessionStart = Date.now();
+      // An unfinished round was already paid for: count its cost in the net position.
+      this.startBalance = auth.balance.amount + (auth.round?.active ? this.realCostOfRound(auth.round.mode, auth.round.amount) : 0n);
       this.betLevels = this.buildLevels(auth.config);
       this.selectBet(auth.round ? auth.round.amount : auth.config.defaultBetLevel);
       this.phase = 'idle';
@@ -212,6 +218,15 @@ export class GameController {
       this.notice = null;
       this.rounds++;
     }
+  }
+
+  private realCostOfRound(mode: string, amount: bigint): bigint {
+    return this.realCost(mode.toLowerCase(), amount);
+  }
+
+  /** Session result so far (wins minus costs), from the balance. */
+  get netPosition(): bigint {
+    return this.startBalance === null ? 0n : this.balance - this.startBalance;
   }
 
   canAfford(mode: string) {

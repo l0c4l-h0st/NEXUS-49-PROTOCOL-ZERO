@@ -642,13 +642,13 @@
   },
   {
    "name": "breach",
-   "cost": 74,
+   "cost": 75,
    "profile": "dynamic",
    "buyLevel": "breach",
    "boost": false,
-   "rtp": 0.9669899999997399,
+   "rtp": 0.9669899999991418,
    "maxWinX": 100000,
-   "maxWinOneIn": 73039
+   "maxWinOneIn": 77612
   },
   {
    "name": "overclock",

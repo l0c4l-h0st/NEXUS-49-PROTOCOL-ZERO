@@ -1,0 +1,58 @@
+{
+  "modes": [
+    {
+      "name": "stable",
+      "cost": 1.0,
+      "events": "books_stable.jsonl.zst",
+      "weights": "lookUpTable_stable_0.csv"
+    },
+    {
+      "name": "dynamic",
+      "cost": 1.0,
+      "events": "books_dynamic.jsonl.zst",
+      "weights": "lookUpTable_dynamic_0.csv"
+    },
+    {
+      "name": "chaos",
+      "cost": 1.0,
+      "events": "books_chaos.jsonl.zst",
+      "weights": "lookUpTable_chaos_0.csv"
+    },
+    {
+      "name": "stable_boost",
+      "cost": 3.0,
+      "events": "books_stable_boost.jsonl.zst",
+      "weights": "lookUpTable_stable_boost_0.csv"
+    },
+    {
+      "name": "dynamic_boost",
+      "cost": 3.0,
+      "events": "books_dynamic_boost.jsonl.zst",
+      "weights": "lookUpTable_dynamic_boost_0.csv"
+    },
+    {
+      "name": "chaos_boost",
+      "cost": 3.0,
+      "events": "books_chaos_boost.jsonl.zst",
+      "weights": "lookUpTable_chaos_boost_0.csv"
+    },
+    {
+      "name": "breach",
+      "cost": 75.0,
+      "events": "books_breach.jsonl.zst",
+      "weights": "lookUpTable_breach_0.csv"
+    },
+    {
+      "name": "overclock",
+      "cost": 261.0,
+      "events": "books_overclock.jsonl.zst",
+      "weights": "lookUpTable_overclock_0.csv"
+    },
+    {
+      "name": "collapse",
+      "cost": 780.0,
+      "events": "books_collapse.jsonl.zst",
+      "weights": "lookUpTable_collapse_0.csv"
+    }
+  ]
+}

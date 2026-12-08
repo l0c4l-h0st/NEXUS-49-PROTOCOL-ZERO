@@ -62,7 +62,7 @@
 
 <style>
   .controls {
-    grid-row: 4;
+    grid-row: 5;
     display: grid;
     grid-template-columns: 1fr auto 1fr auto;
     gap: 12px;
