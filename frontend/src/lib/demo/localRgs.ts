@@ -21,6 +21,15 @@ export interface ForceRequest {
   bookId?: number;
 }
 
+/** localStorage, or null where reading it throws (sandboxed frames, some private modes). */
+function browserStorage(): Storage | null {
+  try {
+    return typeof localStorage !== 'undefined' ? localStorage : null;
+  } catch {
+    return null;
+  }
+}
+
 export class LocalDemoRgs implements RgsTransport {
   readonly kind = 'local-demo' as const;
   private state: Stored;
@@ -29,7 +38,7 @@ export class LocalDemoRgs implements RgsTransport {
 
   constructor(
     private modes: { name: string; cost: number }[],
-    private storage: Storage | null = typeof localStorage !== 'undefined' ? localStorage : null,
+    private storage: Storage | null = browserStorage(),
     rand: () => number = Math.random,
   ) {
     this.rand = rand;
