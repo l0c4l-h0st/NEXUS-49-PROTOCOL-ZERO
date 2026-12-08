@@ -73,8 +73,10 @@
 4. Exécuter le prompt « AI review » et traiter ses retours.
 
 ### Phase 2 — Production artistique
-1. Commander ou produire les assets de `ASSET_MANIFEST.md` (symboles d'abord, puis fonds,
-   interface, effets) ; brancher les textures en remplacement 1:1 des placeholders.
+1. Produire la **planche de référence** de `ASSET_MANIFEST.md` § 4 et la faire valider, puis
+   les assets dans l'ordre du § 14 (symboles, décor de base et interface, décors des bonus,
+   variantes PROTOCOL ZERO, effets, identité) ; brancher les textures en remplacement 1:1
+   des placeholders.
 2. Composer la musique par niveau et masteriser les effets sonores.
 3. Créer la tuile 3:4 et le visuel 16:9 dans l'éditeur Studio.
 4. Revue de cohérence graphique (captures automatiques des 8 tailles d'écran).

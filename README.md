@@ -100,7 +100,7 @@ de production, puis Playwright (desktop et mobile).
 | `documentation/06_CONFORMITE.md` | checklist de conformité avec preuves et statuts |
 | `documentation/07_DIRECTION_ARTISTIQUE.md` | palette, environnements, mouvement, design sonore |
 | `documentation/08_PLAN_ET_LIMITES.md` | limites connues et plan de route |
-| `ASSET_MANIFEST.md` | tous les assets à produire, avec dimensions, formats et briefs |
+| `ASSET_MANIFEST.md` | **bible de direction artistique** : planche de référence, méthode anti-« rendu IA », prompts détaillés de chaque asset (symboles, décors, interface, effets), briefs musique et effets sonores, contrôle qualité |
 
 ## Jeu responsable
 

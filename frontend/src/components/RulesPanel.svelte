@@ -75,10 +75,10 @@
         <dt>EXPANDING WILD</dt><dd>When it lands, turns its regular neighbours (up, right, down, left) into wilds.</dd>
         <dt>STICKY WILD</dt><dd>Free spins only. Stays in place for the number of free spins shown on it, the current one included; it does not move during tumbles.</dd>
         <dt>DRONE WILD</dt><dd>SYSTEM COLLAPSE (one) and PROTOCOL ZERO (two): placed on a random cell before each free spin and stays there during the tumbles of that spin.</dd>
-        <dt>ZERO SCATTER</dt><dd>Only counts on the first board of a spin. 3, 4, 5 or 6 scatters start BREACH, OVERCLOCK, SYSTEM COLLAPSE or PROTOCOL ZERO.</dd>
+        <dt>ZERO KEY (SCATTER)</dt><dd>Only counts on the first board of a spin. 3, 4, 5 or 6 scatters start BREACH, OVERCLOCK, SYSTEM COLLAPSE or PROTOCOL ZERO.</dd>
         <dt>ENERGY CORE</dt><dd>Collected when it is next to a winning cluster; fills the energy meter.</dd>
         <dt>MULTIPLIER CORE</dt><dd>Carries {list(GAME.base.mcValues)} (bonus levels: {list(lv.breach.mcValues)}; PROTOCOL ZERO also ×250 and ×500). The values of all cores still on the board when the spin ends are added together (maximum ×{GAME.caps.coreMult}) and multiply the win of that spin. A spin without a win is not affected.</dd>
-        <dt>ENCRYPTED CRATE</dt><dd>Base game: reveals a random regular symbol where it lands (crates landing at the same time reveal the same symbol). SYSTEM COLLAPSE and PROTOCOL ZERO: opens a prize (see below) and becomes a wild.</dd>
+        <dt>MYSTERY CRATE</dt><dd>Base game: reveals a random regular symbol where it lands (crates landing at the same time reveal the same symbol). SYSTEM COLLAPSE and PROTOCOL ZERO: opens a prize (see below) and becomes a wild.</dd>
       </dl>
     </section>
 

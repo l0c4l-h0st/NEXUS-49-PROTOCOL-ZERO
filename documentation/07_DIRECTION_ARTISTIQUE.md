@@ -1,41 +1,49 @@
 # 07 — Direction artistique et design sonore
 
-> Ce document fixe l'identité visuelle et sonore. Le prototype utilise des **placeholders
-> procéduraux** (formes vectorielles Pixi, sons synthétisés en Web Audio) qui respectent déjà
-> la palette, la lisibilité et les timings décrits ici. Les illustrations et sons définitifs
-> sont spécifiés fichier par fichier dans `ASSET_MANIFEST.md` et remplacent les placeholders
-> sans changer de nom.
+> Ce document résume l'identité visuelle et sonore voulue par le cahier des charges (§ 3, § 4,
+> § 21, § 22). La **bible de production** (planche de référence, prompts détaillés de chaque
+> asset, méthode anti-« rendu IA », briefs audio, contrôle qualité) est `ASSET_MANIFEST.md`.
+> Le prototype utilise des **placeholders procéduraux** (formes vectorielles Pixi, sons
+> synthétisés en Web Audio) qui respectent déjà la palette, les silhouettes, la lisibilité et
+> les timings décrits ici ; les assets définitifs les remplacent sans changer d'identifiant.
 
 ## 1. Intention
 
-**NEXUS CITY, 2189.** Le joueur ne regarde pas une machine à sous : il pirate un réseau. Le
-plateau est un terminal de piratage et chaque symbole est un fragment de données. Plus on
-descend vers le noyau, plus l'image se dégrade : d'abord le néon propre de la surface, puis
-la chaleur, puis l'effondrement, puis le vide de PROTOCOL ZERO.
+**NEXUS CITY, 2189.** La ville est contrôlée par NEXUS, une intelligence artificielle
+centrale. Un groupe de hackers s'infiltre dans son réseau, niveau de sécurité après niveau,
+jusqu'à la zone secrète PROTOCOL ZERO. Univers adulte, futuriste, technologique, distinctif ;
+aucun personnage, logo ou élément emprunté à une franchise existante.
 
-Trois principes :
+**Style imposé par le cahier des charges :** rendu 3D stylisé, cel-shading, bande dessinée
+futuriste, contours graphiques marqués, illustrations cyberpunk semi-réalistes, interfaces
+holographiques, éclairages néon contrôlés. Une direction artistique **homogène**, pas une
+accumulation d'images générées indépendamment.
+
+Principes :
 
 1. **Lisibilité d'abord.** Chaque symbole se reconnaît à sa **silhouette** et à sa
    **couleur**, même réduit à 40 px sur une grille 10×10 et même pour un joueur daltonien
    (les familles ne se distinguent jamais par la seule teinte).
-2. **Un seul langage graphique.** Traits fins lumineux, angles à 45°, coins coupés,
-   balayage de lignes discret. Pas de dégradés « génériques », pas d'emoji, pas de bordures
-   brillantes plaquées : ce sont des motifs de refus cités par les relecteurs.
+2. **Un seul langage graphique.** Même caméra trois-quarts, même éclairage (lumière clé
+   froide en haut à gauche, liserés bleu électrique et violet), cel-shading à 3 tons,
+   contour sombre d'épaisseur constante, coins coupés à 45° pour l'interface. Pas de dégradés
+   génériques, pas d'emoji, pas de halos baveux, aucun texte dans les images.
 3. **L'effet suit l'événement.** Toute animation correspond à un événement du tour
    (cluster, cascade, multiplicateur, collecte). Rien ne bouge « pour faire joli » pendant
    qu'un résultat est attendu.
+4. **Le décor reste discret** pour préserver la lisibilité de la grille (cahier § 4).
 
 ## 2. Palette
 
 | Rôle | Couleur | Usage |
 |---|---|---|
 | Nuit | `#080B14` | fond, panneaux (avec transparence) |
-| Cyan | `#00C8FF` | accent principal, texte actif, symboles L1 / SW |
-| Violet | `#8B35FF` | accent secondaire, L2, MULTIPLIER CORE |
-| Magenta | `#FF168F` | wilds, alertes, L5 |
-| Lime | `#B9FF35` | scatter, EXPANDING WILD, confirmations positives |
-| Orange | `#FF7A18` | énergie, DRONE WILD, chaleur d'OVERCLOCK |
-| Blanc froid | `#E8F4FF` | texte, chiffres de gain |
+| Bleu électrique | `#00C8FF` | éléments technologiques, accent principal, L1, SW |
+| Violet néon | `#8B35FF` | bonus et interface, multiplicateurs (MW, MC), L3 |
+| Rose magenta | `#FF168F` | effets énergétiques, ENERGY CORE, H3 |
+| Vert acide | `#B9FF35` | données et circuits, L2, EXPANDING WILD |
+| Orange électrique | `#FF7A18` | alertes et éléments spéciaux, L5, DRONE WILD, chaleur d'OVERCLOCK |
+| Blanc froid | `#E8F4FF` | texte et informations, WILD, AI OVERLORD |
 | Écarlate | `#FF1F3D` | réservé à PROTOCOL ZERO |
 | Noir | `#000000` | réservé à PROTOCOL ZERO |
 
@@ -45,11 +53,11 @@ Source unique dans le code : `frontend/src/render/palette.ts`.
 
 | Niveau | Fond | Accents | Grille | Ambiance visuelle |
 |---|---|---|---|---|
-| NEXUS CITY (base) | `#080B14` | cyan / violet | 7×7 | skyline lointaine, pluie fine, réseau de lignes |
+| NEXUS CITY (base) | `#080B14` | bleu électrique / violet | 7×7 | centre de contrôle au-dessus de la mégalopole nocturne : serveurs, câbles lumineux, pluie légère, panneaux holographiques, drones lointains |
 | BREACH | `#070D1C` | cyan / magenta | 7×7 | pare-feu fissuré, glitchs horizontaux brefs |
 | OVERCLOCK | `#120A06` | orange / lime | 8×8 | processeurs incandescents, distorsion de chaleur |
-| SYSTEM COLLAPSE | `#14050C` | magenta / orange | 9×9 | débris de code, plateau qui tremble légèrement |
-| PROTOCOL ZERO | `#000000` | écarlate / blanc | 10×10 | noir et blanc, rouge écarlate, distorsion, silence |
+| SYSTEM COLLAPSE | `#14050C` | magenta / orange | 9×9 | trois phases : Network Failure, Core Destruction, Total Shutdown (décor différent) |
+| PROTOCOL ZERO | `#000000` | écarlate / blanc | 10×10 | la ville disparaît : architecture impossible, circuits blancs, failles rouges, IA sous une nouvelle forme |
 
 Transitions : chaque entrée de niveau est un « lavage » plein écran à la couleur d'accent
 (`wash` dans `render/renderer.ts`), suivi du titre du niveau, et la musique change de
@@ -58,15 +66,22 @@ d'entrer ; le silence sert d'annonce.
 
 ## 4. Symboles
 
-| Famille | Codes | Silhouette | Notes |
-|---|---|---|---|
-| Bas | L1–L5 | glyphes géométriques simples (éclat, nœud, onde, chiffre, rune) | plats, une couleur chacun, petits volumes |
-| Hauts | H1–H5 | objets reconnaissables : puce, œil de drone, cœur synthétique, masque, couronne | plus grands, détails internes, couronne H5 la plus brillante |
-| Wilds | W, MW, EW, SW, DW | cadre hexagonal commun + pictogramme propre | MW affiche sa valeur, SW son compteur, DW une hélice |
-| Spéciaux | SC, EC, MC, CR | formes uniques (losange « 0 », noyau, anneau, caisse) | MC affiche sa valeur, CR reste « ENCRYPTED » tant qu'elle n'est pas révélée |
+Objets du cahier des charges (§ 7) ; prompts détaillés dans `ASSET_MANIFEST.md` § 5.
 
-Règles de dessin : même cadre de 128 px de référence, marge de sécurité de 8 %, trait
-principal lisible à 40 px, aucune information portée par la seule couleur.
+| Famille | Codes | Objets | Silhouette commune |
+|---|---|---|---|
+| Bas | L1–L5 | DATA CHIP (puce bleue), ENERGY CELL (batterie verte), NEON CIRCUIT (circuit violet), ACCESS KEY (carte holographique), SIGNAL MODULE (module orange à antenne) | composants simples et compacts, 78 % de la case |
+| Hauts | H1–H5 | CYBER DRONE, QUANTUM CORE, CYBER MASK, NEXUS CRYSTAL, AI OVERLORD | objets en métal premium, plus grands et plus détaillés ; AI OVERLORD est le plus prestigieux |
+| Wilds | W, MW, EW, SW, DW | même badge hexagonal, couleur et élément propres (sigil, fenêtre de valeur, chevrons, pinces, rotors) | le mot WILD, la valeur et le compteur sont écrits par l'interface |
+| Spéciaux | SC, EC, MC, CR | ZERO KEY (clé d'accès **triangulaire**, seul triangle du jeu), ENERGY CORE (gélule magenta), MULTIPLIER CORE (anneau violet de face), MYSTERY CRATE (caisse scellée) | formes uniques ; la caisse ne montre jamais de faux lot |
+
+Code fonctionnel des couleurs : violet = multiplicateur, magenta = énergie, orange = alerte
+ou élément spécial, vert acide = données et extension, bleu électrique = technologie et
+verrouillage, blanc holographique = wild et accès. PROTOCOL ZERO a des variantes de chaque
+symbole en noir, blanc et écarlate.
+
+Règles de dessin : marge de sécurité de 8 %, trait principal lisible à 40 px, aucune
+information portée par la seule couleur.
 
 ## 5. Typographie et interface
 
@@ -123,6 +138,6 @@ volume de crête des annonces de gain limité pour ne pas surprendre.
 
 ## 8. Ce qui reste à produire
 
-Voir `ASSET_MANIFEST.md` : illustrations des 19 symboles, 5 fonds, éléments d'interface,
+Voir `ASSET_MANIFEST.md` : planche de référence, illustrations des 20 symboles et de leurs variantes PROTOCOL ZERO, 9 décors, éléments d'interface,
 effets, tuiles de présentation (3:4 et 16:9), musique par niveau et effets sonores
 masterisés. Le prototype tourne sans aucun de ces fichiers.

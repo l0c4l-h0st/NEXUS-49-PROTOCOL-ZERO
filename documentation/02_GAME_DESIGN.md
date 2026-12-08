@@ -36,27 +36,30 @@ progressifs, avec trois profils de volatilité au choix.
 
 ## 3. Symboles
 
+Noms et objets du cahier des charges (§ 7). Apparence détaillée et prompts de production :
+`ASSET_MANIFEST.md` § 5.
+
 | Code | Nom | Rôle |
 |---|---|---|
-| L1 | DATA SHARD | bas |
-| L2 | NODE | bas |
-| L3 | PULSE | bas |
-| L4 | CIPHER | bas |
-| L5 | GLYPH | bas |
-| H1 | NEURAL CHIP | haut |
-| H2 | DRONE EYE | haut |
-| H3 | SYNTH HEART | haut |
-| H4 | GHOST MASK | haut |
-| H5 | NEXUS CROWN | haut (meilleur) |
+| L1 | DATA CHIP | bas : puce électronique bleue |
+| L2 | ENERGY CELL | bas : batterie énergétique verte |
+| L3 | NEON CIRCUIT | bas : circuit imprimé violet |
+| L4 | ACCESS KEY | bas : clé d'accès holographique (carte rectangulaire) |
+| L5 | SIGNAL MODULE | bas : module de communication orange |
+| H1 | CYBER DRONE | haut : drone militaire futuriste |
+| H2 | QUANTUM CORE | haut : réacteur quantique |
+| H3 | CYBER MASK | haut : masque technologique |
+| H4 | NEXUS CRYSTAL | haut : cristal énergétique |
+| H5 | AI OVERLORD | haut (meilleur) : visage stylisé de l'intelligence artificielle NEXUS |
 | W | WILD | remplace tous les symboles payants |
 | MW | MULTIPLIER WILD | wild portant ×2, ×3 ou ×5 |
 | EW | EXPANDING WILD | en apparaissant, transforme ses 4 voisins payants (ou wilds simples) en W |
 | SW | STICKY WILD | bonus : reste en place pendant N tours (3 ; 2 dans PROTOCOL ZERO) |
 | DW | DRONE WILD | bonus : se déplace aléatoirement à chaque tour |
-| SC | ZERO SCATTER | déclenche les bonus |
+| SC | ZERO KEY (scatter) | clé d'accès holographique triangulaire ; déclenche les bonus |
 | EC | ENERGY CORE | collecté quand un gain le touche orthogonalement |
 | MC | MULTIPLIER CORE | multiplie les gains du tour (valeurs ×2 à ×100 ; ×250 et ×500 dans PROTOCOL ZERO) |
-| CR | ENCRYPTED CRATE | jeu de base : révèle un symbole mystère ; bonus : caisse chiffrée |
+| CR | MYSTERY CRATE | jeu de base : révèle un symbole mystère ; bonus : caisse chiffrée (ENCRYPTED CRATES) |
 
 ### Table de paiement (× mise de base, par taille de cluster)
 
@@ -116,7 +119,7 @@ Chaque multiplicateur est appliqué **une seule fois**, en arithmétique entièr
 * **SYSTEM EVENTS** (au révélé, rares) :
   * **DATA CORRUPTION** — une zone 3×3 de symboles payants devient un même symbole ;
   * **SIGNAL OVERRIDE** — 1 à 3 symboles payants deviennent des MULTIPLIER CORES.
-* **ENCRYPTED CRATE** du jeu de base : toutes les caisses apparues en même temps révèlent le
+* **MYSTERY CRATE** du jeu de base : toutes les caisses apparues en même temps révèlent le
   même symbole payant.
 
 ## 7. Déclenchement des bonus

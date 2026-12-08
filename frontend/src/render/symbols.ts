@@ -7,26 +7,27 @@ import { Container, Graphics, Text, type Renderer, type Texture } from 'pixi.js'
 import { C } from './palette';
 import { parseToken } from '../lib/game/board';
 
+// Names and objects from the game brief (section 7); colours follow ASSET_MANIFEST.md section 5.
 export const SYMBOL_INFO: Record<string, { name: string; color: number }> = {
-  L1: { name: 'DATA SHARD', color: C.cyan },
-  L2: { name: 'NODE', color: C.violet },
-  L3: { name: 'PULSE', color: 0x3d7bff },
-  L4: { name: 'CIPHER', color: C.lime },
-  L5: { name: 'GLYPH', color: C.magenta },
-  H1: { name: 'NEURAL CHIP', color: 0x4fe3ff },
-  H2: { name: 'DRONE EYE', color: 0xb07bff },
-  H3: { name: 'SYNTH HEART', color: 0xff4fb0 },
-  H4: { name: 'GHOST MASK', color: 0xff9a3c },
-  H5: { name: 'NEXUS CROWN', color: 0xfff27a },
-  W: { name: 'WILD', color: C.magenta },
-  MW: { name: 'MULTIPLIER WILD', color: 0xffc83d },
+  L1: { name: 'DATA CHIP', color: C.cyan },
+  L2: { name: 'ENERGY CELL', color: C.lime },
+  L3: { name: 'NEON CIRCUIT', color: C.violet },
+  L4: { name: 'ACCESS KEY', color: 0xbfefff },
+  L5: { name: 'SIGNAL MODULE', color: C.orange },
+  H1: { name: 'CYBER DRONE', color: 0x4fa8ff },
+  H2: { name: 'QUANTUM CORE', color: 0xb07bff },
+  H3: { name: 'CYBER MASK', color: C.magenta },
+  H4: { name: 'NEXUS CRYSTAL', color: 0xc6ff6b },
+  H5: { name: 'AI OVERLORD', color: C.white },
+  W: { name: 'WILD', color: C.white },
+  MW: { name: 'MULTIPLIER WILD', color: C.violet },
   EW: { name: 'EXPANDING WILD', color: C.lime },
   SW: { name: 'STICKY WILD', color: C.cyan },
   DW: { name: 'DRONE WILD', color: C.orange },
-  SC: { name: 'ZERO SCATTER', color: C.lime },
-  EC: { name: 'ENERGY CORE', color: C.orange },
+  SC: { name: 'ZERO KEY', color: 0x7fe8ff },
+  EC: { name: 'ENERGY CORE', color: C.magenta },
   MC: { name: 'MULTIPLIER CORE', color: C.violet },
-  CR: { name: 'ENCRYPTED CRATE', color: 0x9fb4d0 },
+  CR: { name: 'MYSTERY CRATE', color: 0x9fb4d0 },
 };
 
 const S = 128; // texture size (px), scaled down by the grid
@@ -54,28 +55,48 @@ function tile(g: Graphics, color: number, fillAlpha = 0.16) {
   g.roundRect(8, 8, S - 16, S - 16, 18).fill({ color, alpha: fillAlpha }).stroke({ color, width: 4, alpha: 0.95 });
 }
 
+/** Simplified silhouettes of the brief's objects (placeholders until the final art). */
 function drawLow(g: Graphics, sym: string, color: number) {
-  const outer = { width: 7, color };
+  const c = S / 2;
+  const line = { width: 6, color };
   switch (sym) {
-    case 'L1':
-      poly(g, 3, 40).fill({ color, alpha: 0.18 }).stroke(outer);
-      poly(g, 3, 16).fill({ color });
+    case 'L1': // data chip: square package, pins, glowing die
+      for (const i of [-1, 0, 1]) {
+        g.rect(c + i * 16 - 4, c - 42, 8, 12).fill({ color });
+        g.rect(c + i * 16 - 4, c + 30, 8, 12).fill({ color });
+        g.rect(c - 42, c + i * 16 - 4, 12, 8).fill({ color });
+        g.rect(c + 30, c + i * 16 - 4, 12, 8).fill({ color });
+      }
+      g.rect(c - 30, c - 30, 60, 60).fill({ color, alpha: 0.2 }).stroke(line);
+      g.rect(c - 12, c - 12, 24, 24).fill({ color });
       break;
-    case 'L2':
-      g.rect(S / 2 - 34, S / 2 - 34, 68, 68).fill({ color, alpha: 0.18 }).stroke(outer);
-      g.rect(S / 2 - 12, S / 2 - 12, 24, 24).fill({ color });
+    case 'L2': // energy cell: upright battery with three charge bars
+      g.rect(c - 9, c - 46, 18, 9).fill({ color });
+      g.roundRect(c - 22, c - 38, 44, 80, 8).fill({ color, alpha: 0.2 }).stroke(line);
+      for (let i = 0; i < 3; i++) g.rect(c - 12, c - 26 + i * 20, 24, 12).fill({ color });
       break;
-    case 'L3':
-      g.circle(S / 2, S / 2, 38).fill({ color, alpha: 0.18 }).stroke(outer);
-      g.circle(S / 2, S / 2, 14).fill({ color });
+    case 'L3': // neon circuit: octagonal board, traces to a central node
+      poly(g, 8, 44, Math.PI / 8).fill({ color, alpha: 0.18 }).stroke(line);
+      g.moveTo(c - 36, c - 14).lineTo(c - 14, c - 14).lineTo(c, c)
+        .moveTo(c + 36, c - 14).lineTo(c + 14, c - 14).lineTo(c, c)
+        .moveTo(c, c + 38).lineTo(c, c)
+        .stroke({ color, width: 5 });
+      g.circle(c, c, 11).fill({ color });
       break;
-    case 'L4':
-      poly(g, 4, 42, 0).fill({ color, alpha: 0.18 }).stroke(outer);
-      poly(g, 4, 15, 0).fill({ color });
+    case 'L4': // access key: rectangular card with a key bit and a ring hole
+      g.roundRect(c - 40, c - 26, 80, 52, 8).fill({ color, alpha: 0.2 }).stroke(line);
+      g.circle(c - 26, c - 12, 6).stroke({ color, width: 4 });
+      g.rect(c + 38, c - 14, 8, 8).fill({ color });
+      g.rect(c + 38, c - 2, 12, 8).fill({ color });
+      g.rect(c + 38, c + 10, 8, 8).fill({ color });
       break;
-    case 'L5':
-      poly(g, 6, 40, 0).fill({ color, alpha: 0.18 }).stroke(outer);
-      poly(g, 6, 15, 0).fill({ color });
+    case 'L5': // signal module: box with an antenna and a speaker grille
+      g.moveTo(c + 18, c - 12).lineTo(c + 18, c - 44).stroke({ color, width: 5 });
+      g.circle(c + 18, c - 46, 6).fill({ color });
+      g.roundRect(c - 36, c - 12, 72, 48, 6).fill({ color, alpha: 0.2 }).stroke(line);
+      for (const [dx, dy] of [[-18, 4], [-8, 4], [-18, 16], [-8, 16]]) g.circle(c + dx, c + dy, 3).fill({ color });
+      g.rect(c + 4, c + 2, 22, 4).fill({ color });
+      g.rect(c + 4, c + 14, 22, 4).fill({ color });
       break;
   }
 }
@@ -84,38 +105,49 @@ function drawHigh(g: Graphics, sym: string, color: number) {
   g.roundRect(10, 10, S - 20, S - 20, 22).fill({ color: 0x0b1222 }).stroke({ color, width: 5 });
   const c = S / 2;
   switch (sym) {
-    case 'H1': // chip with pins
-      g.rect(c - 26, c - 26, 52, 52).fill({ color, alpha: 0.35 }).stroke({ color, width: 4 });
-      for (let i = -2; i <= 2; i++) {
-        g.rect(c + i * 10 - 2, c - 38, 4, 10).fill({ color });
-        g.rect(c + i * 10 - 2, c + 28, 4, 10).fill({ color });
-        g.rect(c - 38, c + i * 10 - 2, 10, 4).fill({ color });
-        g.rect(c + 28, c + i * 10 - 2, 10, 4).fill({ color });
+    case 'H1': // cyber drone: body, four rotors, one sensor eye
+      for (const [dx, dy] of [[-32, -18], [32, -18], [-32, 22], [32, 22]]) {
+        g.moveTo(c, c + 2).lineTo(c + dx, c + dy).stroke({ color, width: 4 });
+        g.circle(c + dx, c + dy, 11).fill({ color: 0x0b1222 }).stroke({ color, width: 4 });
       }
-      g.circle(c, c, 9).fill({ color: C.white });
+      g.ellipse(c, c + 2, 24, 14).fill({ color, alpha: 0.45 }).stroke({ color, width: 4 });
+      g.circle(c, c + 2, 6).fill({ color: C.white });
       break;
-    case 'H2': // drone eye
-      g.ellipse(c, c, 40, 24).fill({ color, alpha: 0.3 }).stroke({ color, width: 4 });
-      g.circle(c, c, 16).fill({ color }).stroke({ color: C.white, width: 3 });
-      g.circle(c, c, 6).fill({ color: C.night });
+    case 'H2': // quantum core: sphere inside gyroscope rings
+      g.ellipse(c, c, 42, 14).stroke({ color, width: 4 });
+      g.ellipse(c, c, 14, 42).stroke({ color, width: 4 });
+      g.circle(c, c, 18).fill({ color }).stroke({ color: C.white, width: 3 });
+      g.circle(c, c, 7).fill({ color: C.white });
       break;
-    case 'H3': // synthetic heart: diamond + pulse line
-      poly(g, 4, 38, -Math.PI / 2).fill({ color, alpha: 0.3 }).stroke({ color, width: 4 });
-      g.moveTo(c - 30, c).lineTo(c - 12, c).lineTo(c - 4, c - 16).lineTo(c + 6, c + 16).lineTo(c + 12, c).lineTo(c + 30, c).stroke({ color: C.white, width: 4 });
-      break;
-    case 'H4': // ghost mask
-      poly(g, 6, 40, 0).fill({ color, alpha: 0.3 }).stroke({ color, width: 4 });
-      g.rect(c - 24, c - 8, 18, 7).fill({ color: C.white });
-      g.rect(c + 6, c - 8, 18, 7).fill({ color: C.white });
-      g.rect(c - 6, c + 14, 12, 4).fill({ color });
-      break;
-    case 'H5': // crown
-      g.poly([c - 36, c + 22, c - 36, c - 16, c - 18, c + 2, c, c - 30, c + 18, c + 2, c + 36, c - 16, c + 36, c + 22])
-        .fill({ color, alpha: 0.45 })
+    case 'H3': // cyber mask: symmetrical face plate, eye slits, vents
+      g.poly([c - 30, c - 38, c + 30, c - 38, c + 38, c - 6, c + 20, c + 38, c - 20, c + 38, c - 38, c - 6])
+        .fill({ color, alpha: 0.35 })
         .stroke({ color, width: 4 });
-      g.circle(c, c - 30, 5).fill({ color: C.white });
-      g.rect(c - 36, c + 26, 72, 6).fill({ color });
+      g.poly([c - 28, c - 12, c - 6, c - 6, c - 8, c - 1, c - 28, c - 6]).fill({ color: C.white });
+      g.poly([c + 28, c - 12, c + 6, c - 6, c + 8, c - 1, c + 28, c - 6]).fill({ color: C.white });
+      for (let i = 0; i < 3; i++) g.rect(c - 12, c + 14 + i * 7, 24, 3).fill({ color });
       break;
+    case 'H4': // nexus crystal: tall hexagonal bipyramid with a collar
+      g.poly([c, c - 48, c + 20, c - 16, c + 20, c + 16, c, c + 48, c - 20, c + 16, c - 20, c - 16])
+        .fill({ color, alpha: 0.4 })
+        .stroke({ color, width: 4 });
+      g.moveTo(c, c - 48).lineTo(c, c + 48).stroke({ color: C.white, width: 2, alpha: 0.6 });
+      g.rect(c - 25, c - 4, 50, 8).fill({ color: 0x7d8ba6 });
+      break;
+    case 'H5': { // AI overlord: shield face, visor, halo of light blades
+      const blades = [C.cyan, C.violet, C.magenta, C.white, C.magenta, C.violet, C.cyan];
+      blades.forEach((b, i) => {
+        const a = Math.PI + (Math.PI * (i + 1)) / (blades.length + 1);
+        g.moveTo(c + 30 * Math.cos(a), c + 4 + 30 * Math.sin(a))
+          .lineTo(c + 50 * Math.cos(a), c + 4 + 50 * Math.sin(a))
+          .stroke({ color: b, width: 4 });
+      });
+      g.poly([c - 26, c - 22, c + 26, c - 22, c + 26, c + 8, c, c + 40, c - 26, c + 8])
+        .fill({ color: 0x0d1018 })
+        .stroke({ color, width: 4 });
+      g.rect(c - 20, c - 6, 40, 6).fill({ color: C.white });
+      break;
+    }
   }
 }
 
@@ -131,7 +163,7 @@ function drawSpecial(root: Container, g: Graphics, sym: string, value: number) {
     case 'MW':
       tile(g, col, 0.3);
       root.addChild(label('WILD', 18, C.white, c - 22, '700'));
-      root.addChild(label(`×${value}`, 34, col, c + 16));
+      root.addChild(label(`×${value}`, 34, C.white, c + 16));
       break;
     case 'EW':
       tile(g, col, 0.25);
@@ -156,10 +188,11 @@ function drawSpecial(root: Container, g: Graphics, sym: string, value: number) {
       g.moveTo(c - 22, c - 22).lineTo(c + 22, c - 22).stroke({ color: col, width: 4 });
       root.addChild(label('WILD', 22, C.white, c + 8));
       break;
-    case 'SC':
-      g.circle(c, c, 50).fill({ color: C.night }).stroke({ color: col, width: 6 });
-      g.circle(c, c, 38).stroke({ color: C.white, width: 2, alpha: 0.7 });
-      root.addChild(label('ZERO', 24, col));
+    case 'SC': // zero key: triangular holographic access key (the only triangle of the game)
+      poly(g, 3, 52).fill({ color: C.night }).stroke({ color: col, width: 6 });
+      poly(g, 3, 36).stroke({ color: C.white, width: 2, alpha: 0.6 });
+      poly(g, 3, 14, Math.PI / 2).fill({ color: C.violet });
+      for (const dx of [-16, 0, 16]) g.rect(c + dx - 4, c + 28, 8, 9).fill({ color: col });
       break;
     case 'EC':
       poly(g, 6, 46, 0).fill({ color: col, alpha: 0.2 }).stroke({ color: col, width: 5 });
