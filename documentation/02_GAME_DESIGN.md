@@ -12,10 +12,12 @@
 | Niveau | Environnement | Grille | Ambiance |
 |---|---|---|---|
 | Jeu de base | Le réseau de surface de NEXUS CITY | 7×7 | néon cyan/violet sur nuit bleue (#080B14) |
-| BREACH | brèche dans le pare-feu | 7×7 | cyan électrique, glitchs |
-| OVERCLOCK | les processeurs s'emballent | 8×8 | violet / magenta, chaleur |
-| SYSTEM COLLAPSE | le réseau s'effondre | 9×9 | orange / rouge, débris |
+| BREACH | brèche dans le pare-feu | 7×7 | cyan / magenta, glitchs |
+| OVERCLOCK | les processeurs s'emballent | 8×8 | orange / lime, chaleur |
+| SYSTEM COLLAPSE | le réseau s'effondre | 9×9 | magenta / orange, débris |
 | PROTOCOL ZERO (caché) | le noyau, en dehors du temps | 10×10 | noir, blanc, écarlate, distorsion |
+
+Palette et ambiances détaillées : `07_DIRECTION_ARTISTIQUE.md`.
 
 Promesse de jeu : un jeu à clusters lisible au premier tour, qui se creuse au fil des
 cascades (multiplicateurs empilés, énergie, événements système) et des quatre bonus

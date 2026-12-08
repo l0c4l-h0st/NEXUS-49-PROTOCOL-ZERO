@@ -58,7 +58,8 @@ Suites de tests citées :
 | Drapeaux de juridiction : `socialCasino`, `displaySessionTimer`, `displayNetPosition`, `displayRTP` | **TESTÉ** | `e2e-prod` « session timer, net position and RTP… », « session info hidden by default » |
 | Drapeaux `disabledAutoplay`, `disabledBuyFeature` | **TESTÉ** | `e2e-prod` « autoplay is not offered… », « feature access is hidden… » |
 | Drapeaux `disabledTurbo`, `disabledSuperTurbo`, `disabledSpacebar`, `disabledSlamstop`, `disabledFullscreen`, `minimumRoundDuration` | **VÉRIFIÉ** | lus par `lib/rgs/parse.ts`, appliqués dans l'interface ; pas de test dédié |
-| Aucune information de jeu dans la console, aucune ressource externe | **VÉRIFIÉ** | aucun `console.log` dans `src/` ; bundle de production sans URL externe (polices embarquées) |
+| Aucune information de jeu dans la console | **TESTÉ** | `e2e-prod` « full round against an RGS » : console vide pendant un tour complet (seules les notes du pilote WebGL émises par Chromium lui-même sont ignorées) |
+| Aucune ressource externe | **VÉRIFIÉ** | `scripts/check_all.sh` : aucune URL dans `dist/` hormis des textes de bibliothèques jamais chargés ; polices embarquées |
 | Démo et panneau DEV absents du build de production | **TESTÉ** | `e2e-prod` (pas de bouton DEV ni de note de démo) |
 
 ## 3. Interface (règles des relecteurs)

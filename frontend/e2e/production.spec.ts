@@ -83,7 +83,12 @@ test.beforeEach(async ({ page }) => {
 test('production build: full round against an RGS, win credited by end-round only', async ({ page }) => {
   const rgs = await mockRgs(page);
   const errors: string[] = [];
+  const consoleMessages: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => {
+    // GPU driver notices are written by the browser itself (software WebGL in headless Chromium), not by the game
+    if (!m.text().startsWith('[.WebGL-')) consoleMessages.push(`${m.type()}: ${m.text()}`);
+  });
   await page.goto(`${PROD}?sessionID=s-123&rgs_url=rgs.e2e.test&lang=en&currency=USD`);
   await waitIdle(page);
   await expect(page.getByTestId('balance')).toHaveText('$100.00');
@@ -103,6 +108,8 @@ test('production build: full round against an RGS, win credited by end-round onl
   await expect(page.getByTestId('balance')).toHaveText(`$${final.toLocaleString('en-US', { minimumFractionDigits: 2 })}`);
   expect(amountOf((await page.getByTestId('win').textContent())!)).toBeCloseTo(rounds.base_features.payout / 100, 2);
   expect(errors).toEqual([]);
+  // reviewers: nothing about the game in the console (no logs, warnings or banners)
+  expect(consoleMessages).toEqual([]);
 });
 
 test('production build: modes missing from the RGS are not offered', async ({ page }) => {

@@ -202,7 +202,8 @@ def export_pack(mode, draws: int, showcase_n: int, out_dir: str, rng: random.Ran
     }
     raw = json.dumps(pack, separators=(",", ":")).encode()
     target = os.path.join(out_dir, f"books_{mode.name}.json.gz")
-    with gzip.open(target, "wb", compresslevel=9) as f:
+    # mtime=0 and no file name in the header: the same books always give the same bytes
+    with open(target, "wb") as out, gzip.GzipFile(filename="", mode="wb", fileobj=out, compresslevel=9, mtime=0) as f:
         f.write(raw)
     return {"books": len(order), "raw_kb": len(raw) // 1024, "gz_kb": os.path.getsize(target) // 1024}
 

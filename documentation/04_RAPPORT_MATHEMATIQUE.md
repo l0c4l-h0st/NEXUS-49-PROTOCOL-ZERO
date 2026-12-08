@@ -1,6 +1,6 @@
 # 04 — Rapport mathématique
 
-> Généré automatiquement par `math/nexus49/report.py` le 2026-12-07 à partir des fichiers publiés
+> Généré automatiquement par `math/nexus49/report.py` le 2026-12-08 à partir des fichiers publiés
 > (tables de poids, statistiques du Math SDK, vérification indépendante). **Aucune valeur n'est saisie à la main.**
 > Les données brutes sont dans `simulations/`.
 

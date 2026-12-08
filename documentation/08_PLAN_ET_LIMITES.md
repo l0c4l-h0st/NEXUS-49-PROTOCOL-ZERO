@@ -1,0 +1,93 @@
+# 08 — Plan de route et limites connues
+
+> Ce prototype est **fonctionnel de bout en bout** (mathématique publiable, client RGS,
+> démo locale, replay, tests), mais il n'est ni soumis ni approuvé. Ce document dit
+> honnêtement ce qui manque et dans quel ordre le faire.
+
+## 1. Ce qui est fait
+
+| Domaine | État |
+|---|---|
+| Moteur mathématique | clusters déterministes, cascades, 5 wilds, cœurs d'énergie et de multiplicateur, événements système, 4 niveaux de bonus, caisses chiffrées, plafond de 100 000× sur le tour |
+| Publication | 9 modes générés par le Math SDK officiel (100 000 livres chacun), RTP exact de 96,699 %, tests RGS du SDK 6/6, 900 000 livres rejoués par un vérificateur indépendant |
+| Front-end | Svelte 5 + PixiJS 8, client RGS complet (authenticate, play, event, end-round, replay), reprise, juridictions, mode social, devises, anglais et français, accessibilité |
+| Démo locale | build séparé, crédits fictifs, tirages dans des livres réellement publiés, panneau DEV absent de la production |
+| Tests | 46 tests Python, 49 tests Vitest, suite Playwright (démo, production contre un RGS simulé, mobile, 8 tailles d'écran, popout) |
+| Documentation | analyse des docs officielles, game design, spécification mathématique, rapport mathématique généré, architecture, conformité, direction artistique |
+
+## 2. Limites connues
+
+### Graphismes et son
+* **Les illustrations sont des placeholders procéduraux** (formes vectorielles dessinées par
+  Pixi). Elles respectent la palette et la lisibilité, mais ne sont pas au niveau d'un jeu
+  publié. Les relecteurs refusent souvent les visuels génériques : c'est le chantier n° 1.
+* **Le son est synthétisé** (Web Audio). Il sert de maquette de timing, pas de bande-son
+  finale.
+* Les polices (Orbitron, Share Tech Mono) sont des polices libres répandues ; une police
+  d'affichage propre au jeu est recommandée.
+
+### Mathématique
+* **100 000 livres par mode** : c'est le bas de la fourchette recommandée. Une version
+  candidate gagnerait à passer à 1 000 000 (`scripts/run_math.sh --sims 1000000`), au prix de
+  fichiers plus lourds et d'un calcul plus long.
+* Les gains maximaux des modes 1× et BOOST viennent **tous** de PROTOCOL ZERO, qui est rare
+  (1 sur 98 361 à 1 sur 195 652 tours selon le profil). C'est voulu, mais un joueur ne
+  verra presque jamais ce niveau : la promesse doit être présentée sans exagération.
+* Le gain maximal de `stable` (1 sur 8,46 millions) est proche de la limite attendue de
+  1 sur 10 millions : toute retouche de la paytable doit revérifier ce point.
+* Mise de base maximale de **500 $** imposée par l'exposition à 100 000× : à reporter dans le
+  profil de niveaux de mise de l'opérateur. Le repli à 50 000× reste possible (mise max
+  1 000 $) mais demanderait de régénérer et de rééquilibrer les livres.
+* Les contrôles non critiques sont tous au vert, mais la marge est faible sur l'écart-type de
+  `chaos` (55,5 pour une limite de 60).
+
+### Front-end
+* **Démo locale** : son retour **n'est pas** le RTP du jeu. Elle tire dans un échantillon de
+  1 500 livres par mode de base (60 par achat) ; une session de démo courte peut être très
+  au-dessus ou au-dessous de 96,7 %.
+* Les drapeaux `disabledTurbo`, `disabledSuperTurbo`, `disabledSpacebar`,
+  `disabledSlamstop`, `disabledFullscreen` et `minimumRoundDuration` sont appliqués mais
+  **sans test automatisé dédié**.
+* Testé uniquement dans Chromium (desktop et émulation Pixel 7). **Aucun test sur
+  appareil réel** (iOS Safari, Android, tablettes), ni sous Firefox ou WebKit.
+* Deux langues seulement (anglais, français). Le mode social force l'anglais, comme le
+  demande la documentation.
+* La taille du bundle de démo (≈ 2,9 Mo avec les paquets de livres) ne concerne pas la
+  production (≈ 840 Ko, sans ressource externe).
+
+### Intégration Stake Engine
+* Le client a été testé contre un **RGS simulé** construit d'après la documentation, pas
+  contre le vrai RGS : un premier essai sur l'environnement Stake Engine est indispensable.
+* Les dimensions exactes des fenêtres *popout* et des « quatre tailles » des relecteurs ne
+  sont pas documentées ; nous testons un éventail large (voir `01_…` § 10).
+* Le prompt « AI review » officiel n'a pas encore été exécuté.
+
+## 3. Plan de route
+
+### Phase 1 — Version candidate technique (courte)
+1. Déployer math et front sur un compte Stake Engine de test ; jouer chaque mode contre le
+   vrai RGS (tour gagnant, perdant, bonus, reprise après fermeture d'onglet, replay).
+2. Corriger les écarts de format éventuels entre le RGS réel et le RGS simulé.
+3. Ajouter les tests manquants (drapeaux de juridiction restants), lancer Playwright sous
+   Firefox et WebKit, tester sur 2 téléphones et 1 tablette réels.
+4. Exécuter le prompt « AI review » et traiter ses retours.
+
+### Phase 2 — Production artistique
+1. Commander ou produire les assets de `ASSET_MANIFEST.md` (symboles d'abord, puis fonds,
+   interface, effets) ; brancher les textures en remplacement 1:1 des placeholders.
+2. Composer la musique par niveau et masteriser les effets sonores.
+3. Créer la tuile 3:4 et le visuel 16:9 dans l'éditeur Studio.
+4. Revue de cohérence graphique (captures automatiques des 8 tailles d'écran).
+
+### Phase 3 — Soumission
+1. Régénérer les livres à 1 000 000 par mode si retenu, régénérer le rapport
+   (`scripts/run_math.sh`), vérifier les empreintes.
+2. Relire la checklist `06_CONFORMITE.md` : toutes les lignes en TESTÉ ou VÉRIFIÉ, les
+   lignes HUMAIN validées par la personne responsable.
+3. Soumettre ; ne communiquer aucune date de sortie avant l'approbation.
+
+## 4. Ce qui ne doit pas changer après publication
+
+La documentation Stake Engine fige la mathématique et les modes d'une version publiée.
+Toute modification de paytable, de poids, de coût ou de liste de modes impose une
+nouvelle version mathématique et une nouvelle revue.
