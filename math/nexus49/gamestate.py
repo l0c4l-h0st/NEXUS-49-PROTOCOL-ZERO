@@ -22,7 +22,6 @@ from n49.tables import WeightTable  # noqa: E402
 
 TRACKED_FEATURES = {
     "systemEvent": "name",
-    "energyFeature": "name",
     "rewrite": "sequence",
 }
 

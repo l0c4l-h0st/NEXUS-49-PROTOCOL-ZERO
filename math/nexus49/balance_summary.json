@@ -2,37 +2,37 @@
   "stable": {
     "mode": "stable",
     "cost": 1.0,
-    "rtp": 0.9669899999533408,
-    "rtp_exact": "5574317828429719391/5764607523034045000",
+    "rtp": 0.9669899999547308,
+    "rtp_exact": "11148635656875444599/11529215046068070000",
     "books": 100000,
     "criteria": {
       "k0": {
         "books": 60000,
-        "mean_x": 0.4075,
-        "probability": 0.9940570559451546,
+        "mean_x": 0.4275,
+        "probability": 0.9955458194897525,
         "one_in": 1.0
       },
       "k5": {
         "books": 6000,
-        "mean_x": 622.6209,
-        "probability": 0.00012459305907760817,
-        "one_in": 8026.1
+        "mean_x": 779.9801,
+        "probability": 9.335445637147914e-05,
+        "one_in": 10711.9
       },
       "k4": {
         "books": 10000,
-        "mean_x": 210.5209,
-        "probability": 0.0008304628406652411,
-        "one_in": 1204.1
+        "mean_x": 242.6919,
+        "probability": 0.000622244991823554,
+        "one_in": 1607.1
       },
       "k3": {
         "books": 20000,
-        "mean_x": 57.4794,
-        "probability": 0.004982777043991447,
-        "one_in": 200.7
+        "mean_x": 78.8507,
+        "probability": 0.0037334699509413245,
+        "one_in": 267.8
       },
       "k6": {
         "books": 3500,
-        "mean_x": 2395.8844,
+        "mean_x": 2407.9353,
         "probability": 5e-06,
         "one_in": 200000.0
       },
@@ -43,46 +43,46 @@
         "one_in": 9000000.0
       }
     },
-    "maxwin_probability": 1.182539679026079e-07,
-    "maxwin_one_in": 8456376,
-    "protocol_probability": 5.111111108131896e-06,
+    "maxwin_probability": 1.1682539647478857e-07,
+    "maxwin_one_in": 8559783,
+    "protocol_probability": 5.111111108131904e-06,
     "protocol_one_in": 195652.2,
-    "scatter_scale": 0.9453191128801833
+    "scatter_scale": 0.7083039178412681
   },
   "dynamic": {
     "mode": "dynamic",
     "cost": 1.0,
-    "rtp": 0.9669899999616908,
-    "rtp_exact": "11148635656955373969/11529215046067745000",
+    "rtp": 0.9669899999624576,
+    "rtp_exact": "5574317828482194397/5764607523033962500",
     "books": 100000,
     "criteria": {
       "k0": {
         "books": 60000,
-        "mean_x": 0.4576,
-        "probability": 0.995595419712661,
+        "mean_x": 0.4516,
+        "probability": 0.9965697026675816,
         "one_in": 1.0
       },
       "k5": {
         "books": 6000,
-        "mean_x": 761.9534,
-        "probability": 9.230130277567959e-05,
-        "one_in": 10834.1
+        "mean_x": 957.4371,
+        "probability": 7.185274424063309e-05,
+        "one_in": 13917.4
       },
       "k4": {
         "books": 10000,
-        "mean_x": 243.6497,
-        "probability": 0.0006150906019494726,
-        "one_in": 1625.8
+        "mean_x": 279.2712,
+        "probability": 0.00047882257755453545,
+        "one_in": 2088.5
       },
       "k3": {
         "books": 20000,
-        "mean_x": 69.5463,
-        "probability": 0.003690355049280542,
-        "one_in": 271.0
+        "mean_x": 97.6305,
+        "probability": 0.002872788677289949,
+        "one_in": 348.1
       },
       "k6": {
         "books": 3500,
-        "mean_x": 3175.1914,
+        "mean_x": 3080.3245,
         "probability": 6.7e-06,
         "one_in": 149253.7
       },
@@ -93,46 +93,46 @@
         "one_in": 7500000.0
       }
     },
-    "maxwin_probability": 1.50561904510754e-07,
-    "maxwin_one_in": 6641786,
-    "protocol_probability": 6.833333330170679e-06,
+    "maxwin_probability": 1.4099047594349324e-07,
+    "maxwin_one_in": 7092678,
+    "protocol_probability": 6.833333330170572e-06,
     "protocol_one_in": 146341.5,
-    "scatter_scale": 0.9428120814676159
+    "scatter_scale": 0.7339401863190305
   },
   "chaos": {
     "mode": "chaos",
     "cost": 1.0,
-    "rtp": 0.966989999978165,
-    "rtp_exact": "2787158914286464951/2882303761517078750",
+    "rtp": 0.9669899999758063,
+    "rtp_exact": "11148635657118509737/11529215046068155000",
     "books": 100000,
     "criteria": {
       "k0": {
         "books": 60000,
-        "mean_x": 0.3757,
-        "probability": 0.9960294661077524,
+        "mean_x": 0.3927,
+        "probability": 0.9969689685292485,
         "one_in": 1.0
       },
       "k5": {
         "books": 6000,
-        "mean_x": 952.3992,
-        "probability": 8.307107238965192e-05,
-        "one_in": 12037.9
+        "mean_x": 1196.5076,
+        "probability": 6.336444691253897e-05,
+        "one_in": 15781.7
       },
       "k4": {
         "books": 10000,
-        "mean_x": 300.911,
-        "probability": 0.0005538994504558902,
-        "one_in": 1805.4
+        "mean_x": 336.5206,
+        "probability": 0.00042250005102460704,
+        "one_in": 2366.9
       },
       "k3": {
         "books": 20000,
-        "mean_x": 87.5507,
-        "probability": 0.0033233967027353414,
-        "one_in": 300.9
+        "mean_x": 118.6775,
+        "probability": 0.0025350003061476423,
+        "one_in": 394.5
       },
       "k6": {
         "books": 3500,
-        "mean_x": 3931.1739,
+        "mean_x": 3998.3257,
         "probability": 1e-05,
         "one_in": 100000.0
       },
@@ -143,47 +143,47 @@
         "one_in": 6000000.0
       }
     },
-    "maxwin_probability": 1.9523809514400676e-07,
-    "maxwin_one_in": 5121951,
-    "protocol_probability": 1.0166666664351286e-05,
+    "maxwin_probability": 1.9238095228750304e-07,
+    "maxwin_one_in": 5198020,
+    "protocol_probability": 1.0166666664351426e-05,
     "protocol_one_in": 98360.7,
-    "scatter_scale": 0.9230119154405769
+    "scatter_scale": 0.7040494101393219
   },
   "stable_boost": {
     "mode": "stable_boost",
     "cost": 3.0,
-    "rtp": 0.9669899999908191,
-    "rtp_exact": "33445906971873935507/34587645138203580000",
+    "rtp": 0.9669899999905632,
+    "rtp_exact": "1045184592870796537/1080863910568875000",
     "books": 100000,
     "criteria": {
       "k0": {
         "books": 60000,
-        "mean_x": 0.3715,
-        "probability": 0.9726572135550237,
+        "mean_x": 0.4006,
+        "probability": 0.979036187116417,
         "one_in": 1.0
       },
       "k5": {
         "books": 6000,
-        "mean_x": 615.3063,
-        "probability": 0.0005736488858503362,
-        "one_in": 1743.2
+        "mean_x": 772.5328,
+        "probability": 0.00043979364645373934,
+        "one_in": 2273.8
       },
       "k4": {
         "books": 10000,
-        "mean_x": 212.9999,
-        "probability": 0.0038234744544482593,
-        "one_in": 261.5
+        "mean_x": 247.274,
+        "probability": 0.002931304869444533,
+        "one_in": 341.1
       },
       "k3": {
         "books": 20000,
-        "mean_x": 57.8723,
-        "probability": 0.022940551993574716,
-        "one_in": 43.6
+        "mean_x": 79.5586,
+        "probability": 0.017587603256581676,
+        "one_in": 56.9
       },
       "k6": {
         "books": 3500,
-        "mean_x": 2360.7468,
-        "probability": 4.7777777696874515e-06,
+        "mean_x": 2433.0924,
+        "probability": 4.77777776968746e-06,
         "one_in": 209302.3
       },
       "wincap": {
@@ -193,47 +193,47 @@
         "one_in": 3000000.0
       }
     },
-    "maxwin_probability": 3.3469841251994695e-07,
-    "maxwin_one_in": 2987764,
-    "protocol_probability": 5.111111100325742e-06,
+    "maxwin_probability": 3.3879365060608673e-07,
+    "maxwin_one_in": 2951649,
+    "protocol_probability": 5.11111110032568e-06,
     "protocol_one_in": 195652.2,
-    "scatter_scale": 0.9824437161334753
+    "scatter_scale": 0.75320028507234
   },
   "dynamic_boost": {
     "mode": "dynamic_boost",
     "cost": 3.0,
-    "rtp": 0.9669899999885366,
-    "rtp_exact": "33445906971795262553/34587645138203865000",
+    "rtp": 0.966989999988286,
+    "rtp_exact": "42336591103527193/43781829288865500",
     "books": 100000,
     "criteria": {
       "k0": {
         "books": 60000,
-        "mean_x": 0.4727,
-        "probability": 0.9785136852761971,
+        "mean_x": 0.4237,
+        "probability": 0.9830112280203002,
         "one_in": 1.0
       },
       "k5": {
         "books": 6000,
-        "mean_x": 764.0161,
-        "probability": 0.0004507740659159799,
-        "one_in": 2218.4
+        "mean_x": 950.4356,
+        "probability": 0.0003563874467730767,
+        "one_in": 2805.9
       },
       "k4": {
         "books": 10000,
-        "mean_x": 263.3993,
-        "probability": 0.0030042537099969316,
-        "one_in": 332.9
+        "mean_x": 295.005,
+        "probability": 0.002375199440519531,
+        "one_in": 421.0
       },
       "k3": {
         "books": 20000,
-        "mean_x": 68.9172,
-        "probability": 0.018024453614566702,
-        "one_in": 55.5
+        "mean_x": 97.2186,
+        "probability": 0.014250351759083887,
+        "one_in": 70.2
       },
       "k6": {
         "books": 3500,
-        "mean_x": 3185.0239,
-        "probability": 6.433333323337346e-06,
+        "mean_x": 3047.6838,
+        "probability": 6.433333323337239e-06,
         "one_in": 155440.4
       },
       "wincap": {
@@ -243,47 +243,47 @@
         "one_in": 2500000.0
       }
     },
-    "maxwin_probability": 4.110285711130163e-07,
-    "maxwin_one_in": 2432921,
-    "protocol_probability": 6.8333333223642985e-06,
+    "maxwin_probability": 4.0551428540787926e-07,
+    "maxwin_one_in": 2466004,
+    "protocol_probability": 6.833333322364322e-06,
     "protocol_one_in": 146341.5,
-    "scatter_scale": 0.9714958317154739
+    "scatter_scale": 0.7680763939074928
   },
   "chaos_boost": {
     "mode": "chaos_boost",
     "cost": 3.0,
-    "rtp": 0.9669899999867541,
-    "rtp_exact": "33445906971733898519/34587645138204165000",
+    "rtp": 0.966989999987259,
+    "rtp_exact": "33445906971750958057/34587645138203745000",
     "books": 100000,
     "criteria": {
       "k0": {
         "books": 60000,
-        "mean_x": 0.3571,
-        "probability": 0.9816779749450556,
+        "mean_x": 0.3742,
+        "probability": 0.986131749200098,
         "one_in": 1.0
       },
       "k5": {
         "books": 6000,
-        "mean_x": 961.5461,
-        "probability": 0.0003841032549453742,
-        "one_in": 2603.5
+        "mean_x": 1264.1088,
+        "probability": 0.00029068241518791503,
+        "one_in": 3440.2
       },
       "k4": {
         "books": 10000,
-        "mean_x": 308.7398,
-        "probability": 0.0025610799088661494,
-        "one_in": 390.5
+        "mean_x": 353.6602,
+        "probability": 0.0019381790802692682,
+        "one_in": 515.9
       },
       "k3": {
         "books": 20000,
-        "mean_x": 84.5997,
-        "probability": 0.015366675224478724,
-        "one_in": 65.1
+        "mean_x": 119.4591,
+        "probability": 0.011629222637790527,
+        "one_in": 86.0
       },
       "k6": {
         "books": 3500,
-        "mean_x": 4176.8452,
-        "probability": 9.666666654184618e-06,
+        "mean_x": 4121.1074,
+        "probability": 9.666666654184759e-06,
         "one_in": 103448.3
       },
       "wincap": {
@@ -293,90 +293,140 @@
         "one_in": 2000000.0
       }
     },
-    "maxwin_probability": 5.497142853781227e-07,
-    "maxwin_one_in": 1819127,
-    "protocol_probability": 1.016666665220845e-05,
+    "maxwin_probability": 5.8158992602856e-07,
+    "maxwin_one_in": 1719425,
+    "protocol_probability": 1.0166666652208574e-05,
     "protocol_one_in": 98360.7,
-    "scatter_scale": 0.9788564091370392
+    "scatter_scale": 0.7407808745869394
   },
   "breach": {
     "mode": "breach",
-    "cost": 75,
-    "rtp": 0.9669899999991418,
-    "rtp_exact": "836147674304062345813/864691128455107500000",
+    "cost": 100.0,
+    "rtp": 0.9669899999993523,
+    "rtp_exact": "159266223677003613659/164703072086692000000",
     "books": 100000,
     "criteria": {
       "bonus": {
         "books": 97600,
-        "mean_x": 71.1241,
-        "probability": 0.9999723610795864,
+        "mean_x": 94.5659,
+        "probability": 0.9999656845910962,
         "one_in": 1.0
       },
       "bigwin": {
         "books": 2000,
-        "mean_x": 45530.6549,
+        "mean_x": 48192.0195,
         "probability": 2.5e-05,
         "one_in": 40000.0
       },
       "wincap": {
         "books": 400,
         "mean_x": 100000.0,
-        "probability": 2.638920413621578e-06,
-        "one_in": 378942.8
+        "probability": 9.315408903788379e-06,
+        "one_in": 107349.0
       }
     },
-    "maxwin_probability": 1.2884538867123545e-05,
-    "maxwin_one_in": 77612,
+    "maxwin_probability": 9.315408903629054e-06,
+    "maxwin_one_in": 107349,
     "protocol_probability": 0.0,
     "protocol_one_in": null
   },
   "overclock": {
     "mode": "overclock",
-    "cost": 261,
-    "rtp": 0.9669899999999602,
-    "rtp_exact": "90931059580644802843/94035160219494049875",
+    "cost": 300.0,
+    "rtp": 0.9669899999999276,
+    "rtp_exact": "278715891434914233247/288230376151702800000",
     "books": 100000,
     "criteria": {
       "bonus": {
         "books": 99600,
-        "mean_x": 251.4773,
-        "probability": 0.9999909060822681,
+        "mean_x": 289.2381,
+        "probability": 0.9999913863511035,
         "one_in": 1.0
       },
       "wincap": {
         "books": 400,
         "mean_x": 100000.0,
-        "probability": 9.093917731802362e-06,
-        "one_in": 109963.6
+        "probability": 8.613648896450938e-06,
+        "one_in": 116094.8
       }
     },
-    "maxwin_probability": 1.9133987069873446e-05,
-    "maxwin_one_in": 52263,
+    "maxwin_probability": 1.8653723056384863e-05,
+    "maxwin_one_in": 53609,
     "protocol_probability": 0.0,
     "protocol_one_in": null
   },
   "collapse": {
     "mode": "collapse",
-    "cost": 780,
-    "rtp": 0.9669899999999775,
-    "rtp_exact": "724661317730818160153/749398977994431180000",
+    "cost": 1000.0,
+    "rtp": 0.9669899999999936,
+    "rtp_exact": "2787158914349279297127/2882303761516973000000",
     "books": 100000,
     "criteria": {
       "bonus": {
         "books": 99600,
-        "mean_x": 753.901,
-        "probability": 0.9999964612207063,
+        "mean_x": 953.1766,
+        "probability": 0.9998605363478776,
         "one_in": 1.0
       },
       "wincap": {
         "books": 400,
         "mean_x": 100000.0,
-        "probability": 3.538779293734383e-06,
-        "one_in": 282583.3
+        "probability": 0.0001394636521223646,
+        "one_in": 7170.3
       }
     },
-    "maxwin_probability": 1.3578904406215401e-05,
-    "maxwin_one_in": 73644,
+    "maxwin_probability": 0.00013946365212230005,
+    "maxwin_one_in": 7170,
+    "protocol_probability": 0.0,
+    "protocol_one_in": null
+  },
+  "surge": {
+    "mode": "surge",
+    "cost": 500.0,
+    "rtp": 0.966989999999995,
+    "rtp_exact": "557431782869872125791/576460752303410600000",
+    "books": 100000,
+    "criteria": {
+      "spin": {
+        "books": 99600,
+        "mean_x": 478.3423,
+        "probability": 0.9999482249686655,
+        "one_in": 1.0
+      },
+      "wincap": {
+        "books": 400,
+        "mean_x": 100000.0,
+        "probability": 5.177503133449305e-05,
+        "one_in": 19314.3
+      }
+    },
+    "maxwin_probability": 5.177503133446786e-05,
+    "maxwin_one_in": 19314,
+    "protocol_probability": 0.0,
+    "protocol_one_in": null
+  },
+  "override": {
+    "mode": "override",
+    "cost": 50.0,
+    "rtp": 0.966989999999348,
+    "rtp_exact": "6967897285868836359/7205759403792732500",
+    "books": 100000,
+    "criteria": {
+      "spin": {
+        "books": 99600,
+        "mean_x": 46.235,
+        "probability": 0.999978844998106,
+        "one_in": 1.0
+      },
+      "wincap": {
+        "books": 400,
+        "mean_x": 100000.0,
+        "probability": 2.115500189398703e-05,
+        "one_in": 47270.1
+      }
+    },
+    "maxwin_probability": 2.1155001893660887e-05,
+    "maxwin_one_in": 47270,
     "protocol_probability": 0.0,
     "protocol_one_in": null
   }

@@ -4,7 +4,7 @@ import random
 
 import pytest
 
-from n49.config import BUYABLE_LEVELS, WINCAP, build_game
+from n49.config import BUYABLE_LEVELS, OVERRIDE_SPINS, WINCAP, build_game
 from n49.engine import Engine
 from n49.replay import verify_events
 
@@ -106,3 +106,67 @@ def test_biased_books_are_valid_rounds():
     for seed in range(4):
         res = play("dynamic", seed, {"scatters": 5, "bias": True})
         verify_events(res.events, WINCAP, res.payout)
+
+
+BASE_MODES = [m.name for m in GAME.modes if not m.buy_level and not m.feature_spin]
+FEATURE_SPINS = [m.name for m in GAME.modes if m.feature_spin]
+
+
+def base_part(events):
+    """Events of the base spin (before any bonus starts)."""
+    out = []
+    for e in events:
+        if e["type"] in ("scatterTrigger", "bonusEnter"):
+            break
+        out.append(e)
+    return out
+
+
+@pytest.mark.parametrize("mode", BASE_MODES)
+def test_base_game_has_no_meter_event_or_crate(mode):
+    """The base game is clusters, wilds and multipliers only: energy, system
+    events and crates belong to the bonus levels."""
+    for seed in range(60):
+        evs = base_part(play(mode, seed).events)
+        kinds = {e["type"] for e in evs}
+        assert not kinds & {"energy", "energyReward", "systemEvent", "crateOpen"}, kinds
+        columns = [col for e in evs if e["type"] == "reveal" for col in e["board"]]
+        columns += [col for e in evs if e["type"] == "tumble" for col in e["newSymbols"]]
+        tokens = {str(t).split(":")[0] for col in columns for t in col}
+        assert tokens and not tokens & {"EC", "CR"}, tokens
+
+
+@pytest.mark.parametrize("mode", FEATURE_SPINS)
+def test_feature_spin_always_corrupts_then_overrides(mode):
+    m = GAME.mode(mode)
+    spec = OVERRIDE_SPINS[mode]
+    assert m.scatter_table.prob(6) == 0, "a feature spin can never reach PROTOCOL ZERO"
+    for seed in range(40):
+        res = play(mode, seed)
+        evs = res.events
+        assert evs[0]["type"] == "reveal" and evs[0]["level"] == "base"
+        names = [e["name"] for e in base_part(evs) if e["type"] == "systemEvent"]
+        assert names == ["DATA_CORRUPTION", "SIGNAL_OVERRIDE"], names
+        override = next(e for e in evs if e["type"] == "systemEvent" and e["name"] == "SIGNAL_OVERRIDE")
+        assert 1 <= len(override["changes"]) <= spec["count"]
+        assert "protocol" not in res.levels
+        verify_events(evs, WINCAP, res.payout)
+
+
+def test_breach_free_spins_hold_system_events():
+    seen = set()
+    for seed in range(40):
+        for e in play("breach", seed).events:
+            if e["type"] == "systemEvent":
+                seen.add(e["name"])
+        if seen >= {"DATA_CORRUPTION", "SIGNAL_OVERRIDE"}:
+            break
+    assert seen == {"DATA_CORRUPTION", "SIGNAL_OVERRIDE"}
+
+
+def test_purchase_prices_are_round_and_fixed():
+    from n49.config import BUY_COSTS, SPIN_COSTS
+
+    for name, cost in {**BUY_COSTS, **SPIN_COSTS}.items():
+        assert GAME.mode(name).cost == cost
+        assert cost == int(cost) and cost % 50 == 0

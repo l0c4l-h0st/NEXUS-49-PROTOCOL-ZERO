@@ -27,12 +27,16 @@
   import FeatureMenu from './components/FeatureMenu.svelte';
   import ReplayPanel from './components/ReplayPanel.svelte';
   import SessionInfo from './components/SessionInfo.svelte';
+  import Welcome from './components/Welcome.svelte';
 
   const params = readParams(location.search, __DEMO__);
   let stageEl: HTMLDivElement;
   let game = $state<GameController | null>(null);
   let DevPanel = $state<any>(null);
   let demoTransport = $state<any>(null);
+  // welcome screen: once per page load, never over a replay or a resumed round
+  let welcome = $state(settings.data.welcome);
+  const showWelcome = $derived(welcome && !!game && game.phase === 'idle' && !game.params.replay && !game.resumed && game.rounds === 0);
 
   const renderer = new GridRenderer({
     get speed() {
@@ -200,6 +204,7 @@
     <!-- win amounts flying from the board to the WIN counter (presenter.ts) -->
     <div class="fx-layer" aria-hidden="true"></div>
 
+    {#if showWelcome}<Welcome {game} onclose={() => (welcome = false)} />{/if}
     {#if ui.panel === 'rules'}<RulesPanel {game} />{/if}
     {#if ui.panel === 'settings'}<SettingsPanel {game} />{/if}
     {#if ui.panel === 'features'}<FeatureMenu {game} />{/if}

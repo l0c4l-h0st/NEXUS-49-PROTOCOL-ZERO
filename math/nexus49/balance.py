@@ -18,11 +18,13 @@ scale. P(criteria) is:
                of reaching PROTOCOL ZERO per round (k6 books + max-win books that
                go through it) equals that of the matching 1x mode. BOOST must
                never increase the chance of PROTOCOL ZERO.
-  feature      P(wincap)   = solved so that the RTP equals TARGET_RTP_EXACT,
-  modes                      after the cost has been chosen as the smallest whole
-                             number of base bets giving P(wincap) >= 1 / 1,000,000
-               P(bigwin)   = FEATURE_BIGWIN_P (modes with that criteria only)
-               P(bonus)    = 1 - P(wincap) - P(bigwin)
+  purchasable  the price is a fixed round number (config.BUY_COSTS / SPIN_COSTS)
+  modes        P(bigwin)   = FEATURE_BIGWIN_P (modes with that criteria only)
+               P(wincap)   = solved so that the RTP equals TARGET_RTP_EXACT; it
+                             must fall between 1 / 10,000,000 and 1 / 5,000, which
+                             fails loudly if the bonus content pays too much (or
+                             far too little) for its price
+               P(bonus) or P(spin) = 1 - P(wincap) - P(bigwin)
 
 The resulting RTP is computed exactly (integer arithmetic) from the written table.
 """
@@ -39,7 +41,7 @@ from n49.config import WINCAP_X
 TARGET_RTP_EXACT = Fraction(96699, 100000)  # as close to 96.70% as possible, never above
 RTP_CEILING = Fraction(967, 1000)
 SCALE = 2**60  # total weight of a table (fits in uint64 with margin)
-FEATURE_MIN_MAXWIN_P = Fraction(1, 1_000_000)
+FEATURE_MAXWIN_P_RANGE = (Fraction(1, 10_000_000), Fraction(1, 5_000))
 
 # Probability of a max-win round per base-mode spin (design values; the Stake
 # Engine guideline is "typically more frequent than 1 in 10,000,000").
@@ -137,17 +139,24 @@ FEATURE_BIGWIN_P = {"breach": Fraction(1, 40_000)}
 
 
 def solve_feature(mode, stats):
-    m_b = stats["bonus"]["mean"] / 100
+    """Purchasable mode with a fixed price: solve P(max win) for the target RTP."""
+    main = "bonus" if mode.buy_level else "spin"
+    cost = Fraction(mode.cost).limit_denominator()
+    m_b = stats[main]["mean"] / 100
     m_c = stats["wincap"]["mean"] / 100
     p_big = FEATURE_BIGWIN_P.get(mode.name, Fraction(0)) if "bigwin" in stats else Fraction(0)
     big = p_big * (stats["bigwin"]["mean"] / 100 - m_b) if p_big else Fraction(0)
-    cost = math.ceil((m_b + big + FEATURE_MIN_MAXWIN_P * (m_c - m_b)) / TARGET_RTP_EXACT)
     p = (TARGET_RTP_EXACT * cost - m_b - big) / (m_c - m_b)
-    assert 0 < p < Fraction(1, 2000)
-    probs = {"wincap": p, "bonus": 1 - p - p_big}
+    lo, hi = FEATURE_MAXWIN_P_RANGE
+    assert lo <= p <= hi, (
+        f"{mode.name}: price {float(cost):g}x needs P(max win) = {float(p):.3g}, outside "
+        f"[1/{float(1 / lo):,.0f}, 1/{float(1 / hi):,.0f}]: mean {float(m_b):.2f}x vs target "
+        f"{float(TARGET_RTP_EXACT * cost):.2f}x, retune the content"
+    )
+    probs = {"wincap": p, main: 1 - p - p_big}
     if p_big:
         probs["bigwin"] = p_big
-    return probs, {"cost": cost}
+    return probs, {"cost": float(cost)}
 
 
 def integer_weights(books, stats, probs):
@@ -165,10 +174,10 @@ def balance_mode(library: str, publish: str, mode, protocol_target: Fraction = N
     books = read_books(library, mode.name)
     stats = bucket_stats(books)
     share, protocol_ids = protocol_share(library, mode.name, books, stats)
-    if mode.buy_level:
+    if mode.buy_level or mode.feature_spin:
         probs, extra = solve_feature(mode, stats)
-        cost = Fraction(extra["cost"])
-        assert all(v == 0 for v in share.values()), "a purchased bonus must never reach PROTOCOL ZERO"
+        cost = Fraction(mode.cost).limit_denominator()
+        assert all(v == 0 for v in share.values()), "a purchased mode must never reach PROTOCOL ZERO"
     else:
         cost = Fraction(mode.cost).limit_denominator()
         probs, extra = solve_base(mode, stats, cost, share, protocol_target)
@@ -218,16 +227,19 @@ def balance_all(config, modes=None) -> dict:
     results = {}
     protocol = {}  # profile -> exact P(PROTOCOL ZERO) per round of its 1x mode
     # 1x modes first: their PROTOCOL ZERO probability is the target of their boost mode.
-    for mode in sorted(GAME.modes, key=lambda m: (m.boost, m.buy_level is not None)):
+    def purchased(m):
+        return m.buy_level is not None or m.feature_spin
+
+    for mode in sorted(GAME.modes, key=lambda m: (m.boost, purchased(m))):
         if mode.boost and mode.profile not in protocol:
-            base = next(m for m in GAME.modes if m.profile == mode.profile and not m.boost and not m.buy_level)
+            base = next(m for m in GAME.modes if m.profile == mode.profile and not m.boost and not purchased(m))
             protocol[mode.profile] = balance_mode(library, publish, base)["_protocol_exact"]
         if modes and mode.name not in modes:
             continue
         # one part per billion below the 1x mode, so integer rounding can never put BOOST above it
         target = protocol[mode.profile] * (1 - Fraction(1, 10**9)) if mode.boost else None
         results[mode.name] = balance_mode(library, publish, mode, target)
-        if not mode.boost and not mode.buy_level:
+        if not mode.boost and not purchased(mode):
             protocol[mode.profile] = results[mode.name]["_protocol_exact"]
         r = results[mode.name]
         pz = f"  PROTOCOL ZERO 1 in {1 / r['protocol_probability']:,.0f}" if r["protocol_probability"] else ""

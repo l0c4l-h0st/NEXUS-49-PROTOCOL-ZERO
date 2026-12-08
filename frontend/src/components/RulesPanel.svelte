@@ -2,7 +2,7 @@
   import Modal from './Modal.svelte';
   import Icon from './Icon.svelte';
   import type { GameController } from '../lib/controller.svelte';
-  import { GAME, modeLabel } from '../lib/gameData';
+  import { FEATURE_SPINS, GAME, levelsWith, modeLabel } from '../lib/gameData';
   import { LEVEL_TITLES } from '../lib/game/player.svelte';
   import { bookToX } from '../lib/money';
   import { SYMBOL_INFO } from '../render/symbols';
@@ -57,6 +57,16 @@
   const lv = GAME.levels;
   const list = (xs: number[]) => xs.map((x) => `×${x}`).join(', ');
   const oneIn = (n: number | null | undefined) => (n ? `1 in ${Math.round(n).toLocaleString('en-US')}` : '—');
+  const mc = GAME.base.mcValues;
+  const mcMin = Math.min(...mc);
+  const mcMax = Math.max(...mc);
+  /** "OVERCLOCK and PROTOCOL ZERO" for the levels whose reels hold `sym` */
+  const where = (sym: string) => {
+    const names = levelsWith(sym).map((l) => LEVEL_TITLES[l as LevelKey]);
+    return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : (names[0] ?? '');
+  };
+  const breachEvents = lv.breach.events;
+  const spins = FEATURE_SPINS.map((n) => GAME.modes.find((m) => m.name === n)).filter((m) => m?.featureSpin);
 </script>
 
 {#snippet mini(rows: string[][], lit: [number, number][], fresh: [number, number][], outline: boolean, fade = false)}
@@ -86,6 +96,17 @@
     <section class="how">
       <h3>{t('how.title')}</h3>
       <div class="tiles">
+        <div class="tile signature">
+          <div class="icons">
+            <span class="sym" style={atlasCss('MC')}><b>×5</b></span>
+            <span class="op">+</span>
+            <span class="sym" style={atlasCss('MC')}><b>×10</b></span>
+            <span class="op">=</span>
+            <span class="total">×15</span>
+          </div>
+          <h4>{t('how.cores.t')}</h4>
+          <p>{t('how.cores.d', { min: mcMin, max: mcMax })}</p>
+        </div>
         <div class="tile">
           {@render mini(BEFORE, CLUSTER, [], true)}
           <h4>{t('how.cluster.t')}</h4>
@@ -110,34 +131,6 @@
           <p>{t('how.wilds.d')}</p>
         </div>
         <div class="tile">
-          <div class="energy">
-            <span class="sym small" style={atlasCss('EC')}></span>
-            <div class="meter-ill">
-              <div class="steps">
-                {#each Array(9) as _, i}<span class="step" class:mark={(i + 1) % 3 === 0}></span>{/each}
-              </div>
-              <div class="lbls">
-                <span><b>3</b>{t('how.energy.glitch', { n: GAME.base.glitchWilds })}</span>
-                <span><b>6</b>{t('how.energy.drone', { n: GAME.base.droneWilds })}</span>
-                <span><b>9</b>{t('how.energy.surge', { n: GAME.base.surgeMult })}</span>
-              </div>
-            </div>
-          </div>
-          <h4>{t('how.energy.t')}</h4>
-          <p>{t('how.energy.d')}</p>
-        </div>
-        <div class="tile">
-          <div class="icons">
-            <span class="sym" style={atlasCss('MC')}><b>×5</b></span>
-            <span class="op">+</span>
-            <span class="sym" style={atlasCss('MC')}><b>×10</b></span>
-            <span class="op">=</span>
-            <span class="total">×15</span>
-          </div>
-          <h4>{t('how.cores.t')}</h4>
-          <p>{t('how.cores.d')}</p>
-        </div>
-        <div class="tile">
           <div class="keys">
             {#each KEYS as k}
               <div class="keyrow">
@@ -148,6 +141,16 @@
           </div>
           <h4>{t('how.keys.t')}</h4>
           <p>{t('how.keys.d')}</p>
+        </div>
+        <div class="tile">
+          <div class="energy">
+            <span class="sym small" style={atlasCss('EC')}></span>
+            <div class="steps">
+              {#each Array(6) as _, i}<span class="step" class:mark={(i + 1) % 3 === 0}></span>{/each}
+            </div>
+          </div>
+          <h4>{t('how.energy.t')}</h4>
+          <p>{t('how.energy.d')}</p>
         </div>
       </div>
       <div class="maxwin">
@@ -234,13 +237,13 @@
       <dl class="syms">
         <dt><span class="ico" style={atlasCss('W')} aria-hidden="true"></span>WILD</dt><dd>Substitutes for all symbols.</dd>
         <dt><span class="ico" style={atlasCss('MW')} aria-hidden="true"></span>MULTIPLIER WILD</dt><dd>Wild carrying {list(GAME.base.mwValues)}. If it is shared by several clusters, its value is applied once only, to the cluster with the highest value before multipliers. Several multiplier wilds in one cluster add up (maximum ×{GAME.caps.clusterMult}).</dd>
-        <dt><span class="ico" style={atlasCss('EW')} aria-hidden="true"></span>EXPANDING WILD</dt><dd>When it lands, turns its regular neighbours (up, right, down, left) into wilds.</dd>
+        <dt><span class="ico" style={atlasCss('EW')} aria-hidden="true"></span>EXPANDING WILD</dt><dd>{where('EW')} only. When it lands, turns its regular neighbours (up, right, down, left) into wilds.</dd>
         <dt><span class="ico" style={atlasCss('SW')} aria-hidden="true"></span>STICKY WILD</dt><dd>Free spins only. Stays in place for the number of free spins shown on it, the current one included; it does not move during tumbles.</dd>
         <dt><span class="ico" style={atlasCss('DW')} aria-hidden="true"></span>DRONE WILD</dt><dd>SYSTEM COLLAPSE (one) and PROTOCOL ZERO (two): placed on a random cell before each free spin and stays there during the tumbles of that spin.</dd>
         <dt><span class="ico" style={atlasCss('SC')} aria-hidden="true"></span>ZERO KEY (SCATTER)</dt><dd>Only counts on the first board of a spin. 3, 4, 5 or 6 scatters start BREACH, OVERCLOCK, SYSTEM COLLAPSE or PROTOCOL ZERO.</dd>
-        <dt><span class="ico" style={atlasCss('EC')} aria-hidden="true"></span>ENERGY CORE</dt><dd>Collected when it is next to a winning cluster; fills the energy meter.</dd>
-        <dt><span class="ico" style={atlasCss('MC')} aria-hidden="true"></span>MULTIPLIER CORE</dt><dd>Carries {list(GAME.base.mcValues)} (bonus levels: {list(lv.breach.mcValues)}; PROTOCOL ZERO also ×250 and ×500). The values of all cores still on the board when the spin ends are added together (maximum ×{GAME.caps.coreMult}) and multiply the win of that spin. A spin without a win is not affected.</dd>
-        <dt><span class="ico" style={atlasCss('CR')} aria-hidden="true"></span>MYSTERY CRATE</dt><dd>Base game: reveals a random regular symbol where it lands (crates landing at the same time reveal the same symbol). SYSTEM COLLAPSE and PROTOCOL ZERO: opens a prize (see below) and becomes a wild.</dd>
+        <dt><span class="ico" style={atlasCss('EC')} aria-hidden="true"></span>ENERGY CORE</dt><dd>Bonus levels only. Collected when it is next to a winning cluster; fills the energy meter of the bonus.</dd>
+        <dt><span class="ico" style={atlasCss('MC')} aria-hidden="true"></span>MULTIPLIER CORE</dt><dd>Carries {list(GAME.base.mcValues)} (bonus levels: {list(lv.breach.mcValues)}; PROTOCOL ZERO also ×250 and ×500). The values of all cores still on the board when the spin ends are added together (maximum ×{GAME.caps.coreMult}) and multiply the win of that spin. A spin without a win is not affected. The SPIN MULTIPLIER display shows this total during the spin.</dd>
+        <dt><span class="ico" style={atlasCss('CR')} aria-hidden="true"></span>ENCRYPTED CRATE</dt><dd>{where('CR')} only: opens a prize (see below) and becomes a wild.</dd>
       </dl>
     </section>
 
@@ -249,20 +252,40 @@
       <ol>
         <li>Cluster value from the paytable × multiplier wilds of the cluster.</li>
         <li>× cascade multiplier of the level (BREACH ladder, or the persistent multiplier of OVERCLOCK / PROTOCOL ZERO).</li>
-        <li>Total of the spin × multiplier cores × global multiplier (POWER SURGE, SYSTEM COLLAPSE phases and crates; maximum ×{GAME.caps.globalMult}).</li>
+        <li>Total of the spin × multiplier cores × global multiplier (SYSTEM COLLAPSE phases, crates and REALITY REWRITE; maximum ×{GAME.caps.globalMult}).</li>
         <li>The round total is limited to the maximum win.</li>
       </ol>
       <p class="small">Every multiplier is applied exactly once. All amounts are rounded to 0.1× the {bet} by construction (no rounding is ever applied to a win).</p>
     </section>
 
     <section>
-      <h3>Base game features</h3>
-      <ul>
-        <li><strong>DATA CORRUPTION</strong> — a 3×3 zone turns into one symbol.</li>
-        <li><strong>SIGNAL OVERRIDE</strong> — {GAME.base.overrideCounts.join(', ')} regular symbols turn into multiplier cores.</li>
-        <li><strong>Energy</strong> — collected cores fill the meter during the spin: at {Object.keys(GAME.base.energyThresholds).join(' / ')} the
-          SYSTEM GLITCH ({GAME.base.glitchWilds} low symbols turn into wilds), DRONE INTERVENTION ({GAME.base.droneWilds} regular symbols turn into multiplier wilds) and POWER SURGE (×{GAME.base.surgeMult} on the spin) trigger. The meter resets every spin.</li>
-      </ul>
+      <h3>Base game</h3>
+      <p>
+        The base game holds regular symbols, wilds, multiplier wilds, multiplier cores ({list(mc)}) and ZERO KEYS. It has no meter and no random
+        event: the board you see is the board that is evaluated.
+      </p>
+      {#if breachEvents}
+        <h3>System events (BREACH)</h3>
+        <ul>
+          <li><strong>DATA CORRUPTION</strong> — a {breachEvents.zone}×{breachEvents.zone} zone turns into one regular symbol.</li>
+          <li><strong>SIGNAL OVERRIDE</strong> — {breachEvents.overrideCounts.join(', ')} regular symbols turn into multiplier cores.</li>
+        </ul>
+        <p class="small">An event can strike when the board of a BREACH free spin lands, before the clusters are evaluated.</p>
+      {/if}
+      {#if spins.length}
+        <h3>Feature spins</h3>
+        <ul>
+          {#each spins as m}
+            {@const f = m!.featureSpin!}
+            <li>
+              <strong>{modeLabel(m!.name)}</strong> ({game.cost(m!.name)}× the {bet}) — one base game spin. When the board lands, a
+              {f.zone}×{f.zone} zone turns into {f.zoneSymbols.length > 5 ? 'one regular symbol' : 'one high symbol'} (DATA CORRUPTION), then
+              {f.cores} symbols outside that zone turn into multiplier cores {list(f.coreValues)} (SIGNAL OVERRIDE).
+            </li>
+          {/each}
+        </ul>
+        <p class="small">A feature spin follows every other base game rule. Its ZERO KEYS can still start BREACH, OVERCLOCK or SYSTEM COLLAPSE; it never holds 6 ZERO KEYS, so it can never start PROTOCOL ZERO.</p>
+      {/if}
     </section>
 
     <section>
@@ -270,7 +293,7 @@
       <p>The number of scatters on the first board of a base spin decides the level: 3 → BREACH, 4 → OVERCLOCK, 5 → SYSTEM COLLAPSE, 6 → PROTOCOL ZERO.</p>
       <dl class="levels">
         <dt>{LEVEL_TITLES.breach} — {lv.breach.cols}×{lv.breach.rows}, {lv.breach.spins} free spins</dt>
-        <dd>Cascade multiplier ladder {list(lv.breach.ladder ?? [])}, reset every spin. Sticky wilds last {lv.breach.stickyTurns} spins (max {lv.breach.maxSticky}). {lv.breach.levelUpOn} scatters level up to OVERCLOCK (+{lv.overclock.levelUpSpins} spins); 2 scatters add {lv.breach.retrigger['2']} spins. Every {lv.breach.energyEvery} energy cores: +1 free spin.</dd>
+        <dd>Cascade multiplier ladder {list(lv.breach.ladder ?? [])}, reset every spin. Sticky wilds last {lv.breach.stickyTurns} spins (max {lv.breach.maxSticky}).{#if breachEvents} System events (see above).{/if} {lv.breach.levelUpOn} scatters level up to OVERCLOCK (+{lv.overclock.levelUpSpins} spins); 2 scatters add {lv.breach.retrigger['2']} spins. Every {lv.breach.energyEvery} energy cores: +1 free spin.</dd>
         <dt>{LEVEL_TITLES.overclock} — {lv.overclock.cols}×{lv.overclock.rows}, {lv.overclock.spins} free spins</dt>
         <dd>Persistent multiplier: +{lv.overclock.persistentStep} after every winning free spin, up to ×{lv.overclock.persistentCap}. {lv.overclock.levelUpOn} scatters level up to SYSTEM COLLAPSE (+{lv.collapse.levelUpSpins} spins). Every {lv.overclock.energyEvery} energy cores: multiplier +1.</dd>
         <dt>{LEVEL_TITLES.collapse} — {lv.collapse.cols}×{lv.collapse.rows}, {lv.collapse.spins} free spins</dt>
@@ -299,7 +322,7 @@
                 <td>{m.rtp ? (m.rtp * 100).toFixed(2) + '%' : '—'}</td>
                 <td>{m.maxWinX.toLocaleString('en-US')}×</td>
                 <td>{oneIn(m.maxWinOneIn)}</td>
-                <td>{m.bonusOneIn ? oneIn(m.bonusOneIn) : 'started directly'}</td>
+                <td>{m.bonusOneIn ? oneIn(m.bonusOneIn) : m.buyLevel ? 'started directly' : '—'}</td>
               </tr>
             {/each}
           </tbody>
@@ -308,7 +331,7 @@
       <p class="small">
         STABLE, DYNAMIC and CHAOS share the same rules and symbols; they differ in how often each bonus level occurs and in the weight of the multiplier values.
         BOOST {w('costs', 'plays for')} 3× the {bet} and raises the frequency of BREACH, OVERCLOCK and SYSTEM COLLAPSE; the frequency of PROTOCOL ZERO is never raised.
-        FEATURE ACCESS starts BREACH, OVERCLOCK or SYSTEM COLLAPSE directly at the shown {w('cost', 'amount')}, after a confirmation. A started BREACH can still level up to OVERCLOCK and SYSTEM COLLAPSE.
+        FEATURE ACCESS starts BREACH, OVERCLOCK or SYSTEM COLLAPSE directly, or plays a feature spin, at the shown {w('cost', 'amount')}, after a confirmation. A started BREACH can still level up to OVERCLOCK and SYSTEM COLLAPSE.
         The expected return of every mode is computed from the published results and is the same for every {bet} size.
       </p>
     </section>
@@ -318,8 +341,8 @@
       <ul>
         <li><strong>{game.t('btn.spin')}</strong> — starts a round{s ? '' : ' at the selected bet'}; during a round it becomes <strong>{game.t('btn.skip')}</strong> and speeds the animations up (the result is already decided).</li>
         <li><strong>− / +</strong> — changes the {bet} among the levels allowed by the server.</li>
-        <li><strong>{game.t('label.profile')}</strong> — selects STABLE, DYNAMIC or CHAOS. <strong>BOOST</strong> — see Modes.</li>
-        <li><strong>{game.t('btn.features')}</strong> — starts a bonus level directly (confirmation required).</li>
+        <li><strong>{game.t('btn.features')}</strong> — starts a bonus level directly or plays a feature spin (confirmation required).</li>
+        <li><strong>BOOST</strong> — see Modes. <strong>{game.t('label.profile')}</strong> (folded under BOOST) — selects STABLE, DYNAMIC (default) or CHAOS.</li>
         <li><strong>{game.t('btn.auto')}</strong> — plays a chosen number of rounds automatically (confirmation required); it stops when the balance is too low or when you press STOP.</li>
         <li><strong class="ic"><Icon name="settings" size={14} /> {game.t('btn.settings')}</strong> — sound, music and effect volumes, turbo, reduced motion, reduced flashes, space bar.</li>
         <li><strong class="ic"><Icon name="sound" size={14} /></strong> — sound on/off. <strong class="ic"><Icon name="fullscreen" size={14} /></strong> — full screen. Space bar — {s ? 'play' : 'spin'} / skip (can be turned off).</li>
@@ -371,11 +394,10 @@
   .op { color: var(--muted); font-size: 1.2rem; }
   .total { font-family: var(--font-display); font-weight: 900; font-size: 1.4rem; color: var(--lime); }
   .energy { display: flex; align-items: center; gap: 8px; min-height: 64px; padding-right: 10px; }
-  .meter-ill { flex: 1; display: grid; gap: 4px; }
-  .steps { display: grid; grid-template-columns: repeat(9, 1fr); gap: 3px; }
-  .lbls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; }
-  .lbls span { display: flex; flex-direction: column; align-items: flex-end; text-align: right; font-size: 0.62rem; line-height: 1.2; color: #e3b8d4; }
-  .lbls b { color: var(--magenta); font-family: var(--font-display); }
+  .steps { flex: 1; display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; }
+  .tile.signature { grid-column: 1 / -1; border-color: color-mix(in srgb, var(--magenta) 60%, #1d2a47); background: radial-gradient(120% 140% at 50% 0%, rgba(255, 22, 143, 0.18), rgba(8, 14, 28, 0.9) 60%); }
+  .tile.signature h4 { color: var(--magenta); font-size: 0.86rem; }
+  .tile.signature .total { color: var(--magenta); text-shadow: 0 0 10px rgba(255, 22, 143, 0.6); }
   .step { height: 12px; border-radius: 2px; background: color-mix(in srgb, var(--magenta) 45%, #12182a); }
   .step.mark { background: var(--magenta); box-shadow: 0 0 6px var(--magenta); }
   .keys { display: grid; gap: 3px; min-height: 64px; }

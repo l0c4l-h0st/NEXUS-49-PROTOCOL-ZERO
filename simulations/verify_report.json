@@ -2,55 +2,67 @@
   "stable": {
     "verified": 100000,
     "books": 100000,
-    "capped": 505,
-    "largest_book_bytes": 185421
+    "capped": 504,
+    "largest_book_bytes": 192068
   },
   "dynamic": {
     "verified": 100000,
     "books": 100000,
-    "capped": 509,
-    "largest_book_bytes": 185083
+    "capped": 504,
+    "largest_book_bytes": 176441
   },
   "chaos": {
     "verified": 100000,
     "books": 100000,
-    "capped": 510,
-    "largest_book_bytes": 171295
+    "capped": 509,
+    "largest_book_bytes": 170307
   },
   "stable_boost": {
     "verified": 100000,
     "books": 100000,
-    "capped": 501,
-    "largest_book_bytes": 192801
+    "capped": 504,
+    "largest_book_bytes": 184867
   },
   "dynamic_boost": {
     "verified": 100000,
     "books": 100000,
-    "capped": 506,
-    "largest_book_bytes": 182975
+    "capped": 503,
+    "largest_book_bytes": 179298
   },
   "chaos_boost": {
     "verified": 100000,
     "books": 100000,
-    "capped": 518,
-    "largest_book_bytes": 176573
+    "capped": 513,
+    "largest_book_bytes": 175857
   },
   "breach": {
     "verified": 100000,
     "books": 100000,
-    "capped": 401,
-    "largest_book_bytes": 168811
+    "capped": 400,
+    "largest_book_bytes": 163031
   },
   "overclock": {
     "verified": 100000,
     "books": 100000,
     "capped": 401,
-    "largest_book_bytes": 157790
+    "largest_book_bytes": 158154
   },
   "collapse": {
     "verified": 100000,
     "books": 100000,
-    "capped": 401,
-    "largest_book_bytes": 162616
+    "capped": 400,
+    "largest_book_bytes": 161515
+  },
+  "override": {
+    "verified": 100000,
+    "books": 100000,
+    "capped": 400,
+    "largest_book_bytes": 161586
+  },
+  "surge": {
+    "verified": 100000,
+    "books": 100000,
+    "capped": 400,
+    "largest_book_bytes": 165248
   }
 }

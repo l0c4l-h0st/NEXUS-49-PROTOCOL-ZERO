@@ -20,7 +20,6 @@ from utils.rgs_verification import execute_all_tests  # noqa: E402
 from balance import balance_all  # noqa: E402
 from game_config import GAME, GameConfig  # noqa: E402
 from gamestate import GameState  # noqa: E402
-from n49.config import BUY_COSTS  # noqa: E402
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
@@ -38,7 +37,8 @@ if __name__ == "__main__":
 
     if not args.skip_sims:
         num_sim_args = {
-            m.name: (args.feature_sims if m.buy_level else args.sims) for m in GAME.modes if m.name in selected
+            m.name: (args.feature_sims if (m.buy_level or m.feature_spin) else args.sims)
+            for m in GAME.modes if m.name in selected
         }
         create_books(gamestate, config, num_sim_args, args.batch, args.threads, True, False)
 
@@ -47,11 +47,8 @@ if __name__ == "__main__":
         r = results.get(bm.get_name())
         if r is None:
             continue
-        bm._cost = r["cost"]
+        assert r["cost"] == GAME.mode(bm.get_name()).cost, bm.get_name()
         bm.set_rtp(round(r["rtp"], 6))
-        mode = GAME.mode(bm.get_name())
-        if mode.buy_level and BUY_COSTS[mode.buy_level] != r["cost"]:
-            print(f"[warning] {mode.name}: config BUY_COSTS {BUY_COSTS[mode.buy_level]} != balanced cost {r['cost']}")
 
     summary_path = os.path.join(GAME_DIR, "balance_summary.json")
     previous = {}

@@ -19,9 +19,13 @@
 
 Palette et ambiances détaillées : `07_DIRECTION_ARTISTIQUE.md`.
 
-Promesse de jeu : un jeu à clusters lisible au premier tour, qui se creuse au fil des
-cascades (multiplicateurs empilés, énergie, événements système) et des quatre bonus
-progressifs, avec trois profils de volatilité au choix.
+Promesse de jeu : un jeu à clusters lisible au premier tour, avec **une signature** : les
+**CŒURS MULTIPLICATEURS**. Leurs valeurs s'additionnent dans un grand compteur,
+« MULTIPLICATEUR DU TOUR », qui multiplie le gain du tour. Le jeu de base s'en tient aux
+clusters, aux wilds et aux multiplicateurs. La profondeur (énergie, événements système,
+caisses, phases) vit dans les quatre bonus progressifs. Les trois profils de volatilité
+restent disponibles dans un menu replié (DYNAMIC par défaut). Choix et sources :
+`09_ETUDE_DE_MARCHE.md`.
 
 ## 2. Règles de base
 
@@ -57,9 +61,9 @@ Noms et objets du cahier des charges (§ 7). Apparence détaillée et prompts de
 | SW | STICKY WILD | bonus : reste en place pendant N tours (3 ; 2 dans PROTOCOL ZERO) |
 | DW | DRONE WILD | bonus : se déplace aléatoirement à chaque tour |
 | SC | ZERO KEY (scatter) | clé d'accès holographique triangulaire ; déclenche les bonus |
-| EC | ENERGY CORE | collecté quand un gain le touche orthogonalement |
-| MC | MULTIPLIER CORE | multiplie les gains du tour (valeurs ×2 à ×100 ; ×250 et ×500 dans PROTOCOL ZERO) |
-| CR | MYSTERY CRATE | jeu de base : révèle un symbole mystère ; bonus : caisse chiffrée (ENCRYPTED CRATES) |
+| EC | ENERGY CORE | bonus seulement : collecté quand un gain le touche orthogonalement |
+| MC | MULTIPLIER CORE | **la signature** : multiplie les gains du tour (valeurs ×2 à ×100 ; ×250 et ×500 dans PROTOCOL ZERO) |
+| CR | ENCRYPTED CRATE | SYSTEM COLLAPSE et PROTOCOL ZERO seulement : caisse chiffrée (voir § 8) |
 
 ### Table de paiement (× mise de base, par taille de cluster)
 
@@ -103,24 +107,26 @@ Chaque multiplicateur est appliqué **une seule fois**, en arithmétique entièr
    persistant OVERCLOCK / PROTOCOL ZERO ; 1 ailleurs).
 3. **Multiplicateur de tour** = somme des MULTIPLIER CORES présents sur la grille finale du
    tour (minimum 1, plafond 1 000), appliqué une fois à la somme des gains du tour, **×
-   multiplicateur global** (POWER SURGE, phases et caisses de SYSTEM COLLAPSE ; plafond 50).
+   multiplicateur global** (phases et caisses de SYSTEM COLLAPSE, REALITY REWRITE ; plafond 50).
    Les cores ne comptent que si le tour a gagné.
 4. **Plafond du tour** : 100 000× ; le tour s'arrête dès qu'il est atteint.
 
-## 6. Fonctions du jeu de base
+## 6. Jeu de base et tours spéciaux
 
-* **QUANTUM MULTIPLIERS** : MULTIPLIER WILDS (×2/×3/×5) et MULTIPLIER CORES (×2 à ×100).
-  Les valeurs et leurs fréquences dépendent du profil (voir rapport mathématique).
-* **ENERGY COLLECTION** (remise à zéro à chaque tour) : chaque ENERGY CORE touché par un gain
-  est collecté et retiré. Paliers :
-  * 3 : **SYSTEM GLITCH** — 4 symboles bas deviennent des WILDS ;
-  * 6 : **DRONE INTERVENTION** — 2 symboles payants deviennent des MULTIPLIER WILDS ;
-  * 9 : **POWER SURGE** — les gains du tour sont doublés (multiplicateur global ×2).
-* **SYSTEM EVENTS** (au révélé, rares) :
-  * **DATA CORRUPTION** — une zone 3×3 de symboles payants devient un même symbole ;
-  * **SIGNAL OVERRIDE** — 1 à 3 symboles payants deviennent des MULTIPLIER CORES.
-* **MYSTERY CRATE** du jeu de base : toutes les caisses apparues en même temps révèlent le
-  même symbole payant.
+* **Le jeu de base ne contient que** les symboles payants, les WILDS, les MULTIPLIER WILDS
+  (×2/×3/×5), les MULTIPLIER CORES (×2 à ×100) et les ZERO KEYS. Il n'a ni jauge, ni
+  événement aléatoire, ni caisse : la grille affichée est celle qui est évaluée.
+* **MULTIPLICATEUR DU TOUR** : le HUD affiche en permanence la somme des cœurs présents sur la
+  grille (plafonnée comme dans le moteur). Quand le tour gagne, les cœurs pulsent, leurs
+  valeurs volent vers le compteur, puis le total vole vers le gain.
+* **Tours spéciaux** (achetables, voir § 9) : un tour de base qui commence toujours par
+  * **DATA CORRUPTION** : une zone 3×3 devient un même symbole (n'importe quel symbole payant
+    pour OVERRIDE SPIN, un symbole haut pour SURGE SPIN) ;
+  * puis **SIGNAL OVERRIDE** : des symboles payants hors de la zone deviennent des MULTIPLIER
+    CORES (3 pour OVERRIDE SPIN avec les valeurs du profil ; 5 de ×10 à ×100 pour SURGE SPIN).
+
+  Le reste du tour suit les règles du jeu de base. Il peut déclencher BREACH, OVERCLOCK ou
+  SYSTEM COLLAPSE ; il ne contient jamais 6 ZERO KEYS, donc **jamais PROTOCOL ZERO**.
 
 ## 7. Déclenchement des bonus
 
@@ -139,10 +145,11 @@ déclenchent rien) :
 | | BREACH | OVERCLOCK | SYSTEM COLLAPSE | PROTOCOL ZERO |
 |---|---|---|---|---|
 | Grille | 7×7 | 8×8 | 9×9 | 10×10 |
-| Tours gratuits | 10 | 15 | 20 | 10 |
+| Tours gratuits | 12 | 16 | 22 | 10 |
 | Multiplicateur | échelle de cascade ×1 → ×2 → ×3 → ×5 → ×10 → ×25 (remise à ×1 à chaque tour) | persistant : +1 après chaque tour gagnant, plafond ×30 | phases : ×1 (tours 1–7, NETWORK FAILURE), ×2 (8–14, CORE DESTRUCTION), ×3 (15+, TOTAL SHUTDOWN) + bonus des caisses | persistant +1 par tour gagnant, plafond ×50 |
 | Wilds spéciaux | STICKY WILDS (3 tours, 8 max) | EXPANDING WILDS, MW | STICKY (6 max), 1 DRONE WILD, MW | STICKY (2 tours), 2 DRONE WILDS, EW, MW |
 | Énergie | 4 cores → +1 tour | 5 cores → multiplicateur persistant +1 | 6 cores → +1 tour | 4 cores → multiplicateur persistant +1 |
+| Événements système | à chaque révélé, rares : DATA CORRUPTION (zone 3×3 → un symbole) ou SIGNAL OVERRIDE (1 à 3 symboles → MULTIPLIER CORES) | — | — | — |
 | Redéclenchement | 2 scatters → +2 tours, 3+ → +4 | idem | idem | 2 → +2, 3+ → +3 |
 | Montée de niveau | 3+ scatters → OVERCLOCK (+5 tours) | 3+ scatters → SYSTEM COLLAPSE (+5 tours) | — | — |
 | Spécial | — | — | ENCRYPTED CRATES | ENCRYPTED CRATES, REALITY REWRITE, MC ×250/×500 |
@@ -176,20 +183,26 @@ symbole bas en symbole haut sur toute la grille.
 | `dynamic` | 1× | équilibre (profil par défaut) |
 | `chaos` | 1× | bonus plus rares, multiplicateurs plus forts |
 | `stable_boost`, `dynamic_boost`, `chaos_boost` | 3× | plus de déclenchements BREACH/OVERCLOCK/SYSTEM COLLAPSE ; **la probabilité de PROTOCOL ZERO n'augmente pas** ; confirmation obligatoire |
-| `breach` | 75× | démarre BREACH (profil dynamic) ; confirmation obligatoire |
-| `overclock` | 261× | démarre OVERCLOCK ; confirmation obligatoire |
-| `collapse` | 780× | démarre SYSTEM COLLAPSE ; confirmation obligatoire |
+| `override` | 50× | OVERRIDE SPIN : un tour spécial (§ 6) ; confirmation obligatoire |
+| `breach` | 100× | démarre BREACH (profil dynamic) ; confirmation obligatoire |
+| `overclock` | 300× | démarre OVERCLOCK ; confirmation obligatoire |
+| `surge` | 500× | SURGE SPIN : un tour spécial (§ 6) ; confirmation obligatoire |
+| `collapse` | 1 000× | démarre SYSTEM COLLAPSE ; confirmation obligatoire |
 
-Les coûts des fonctions sont calculés à partir des simulations publiées
-(`math/nexus49/balance.py`) : gain moyen attendu du bonus divisé par 0,96699, **arrondi à
-l'entier supérieur**, puis la probabilité du gain maximal est ajustée pour que le RTP soit
-exactement 96,699 %. Ils sont affichés dans le rapport mathématique, dans les règles du jeu
-et dans la fenêtre de confirmation, et un test vérifie qu'ils sont identiques dans la
-configuration et dans `index.json`. Un bonus acheté peut monter de niveau
+Les prix sont **fixes et ronds** (`BUY_COSTS` et `SPIN_COSTS` dans `config.py`). Le contenu
+de chaque fonction est réglé pour que son retour naturel tombe juste sous prix × 0,96699 ; la
+probabilité du gain maximal complète exactement le RTP de 96,699 %
+(`math/nexus49/balance.py`). Elle doit rester entre 1 sur 10 millions et 1 sur 5 000, sinon
+la génération s'arrête. Les prix sont affichés dans le menu ACCÈS FONCTION (« Bonus dès
+100× · tours dès 50× »), dans les règles et dans la fenêtre de confirmation. Un test vérifie
+qu'ils sont identiques dans la configuration et dans `index.json`. Un bonus acheté peut monter de niveau
 (BREACH → OVERCLOCK → SYSTEM COLLAPSE) mais **jamais vers PROTOCOL ZERO**.
 
 ## 10. Expérience joueur
 
+* Écran d'accueil à l'ouverture : trois cartes (cœurs multiplicateurs, 4 niveaux bonus, gain
+  max) et un bouton JOUER ; « Ne plus afficher » est mémorisé. Jamais pendant un replay ni une
+  reprise de partie.
 * Grandes annonces de gain : BIG (20×), MEGA (100×), EPIC (500×), LEGENDARY (2 000×), MAX WIN.
 * Compteur de gain mis à jour à chaque étape (cluster, cascade, multiplicateur de tour).
 * Mode rapide (turbo / super turbo), SKIP (si la juridiction l'autorise), autoplay confirmé

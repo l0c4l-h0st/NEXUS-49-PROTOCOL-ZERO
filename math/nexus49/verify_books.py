@@ -52,6 +52,13 @@ def check_book(args):
         enter = next(e for e in events if e["type"] == "bonusEnter")
         assert events[0]["type"] == "bonusEnter" and enter["purchased"] and enter["level"] == mode.buy_level
         assert "protocol" not in levels, "PROTOCOL ZERO reached from a purchase"
+    elif mode.feature_spin:
+        sc = sum(col.count("SC") for col in events[0]["board"])
+        feats = [e for e in events[1:3] if e["type"] == "systemEvent"]
+        assert [e["name"] for e in feats][-1:] == ["SIGNAL_OVERRIDE"], f"book {book['id']}: no SIGNAL OVERRIDE"
+        assert sc <= 5 and "protocol" not in levels, "PROTOCOL ZERO reached from a purchase"
+        if crit == "wincap":
+            assert sc == 5 and levels[0] == "collapse"
     else:
         sc = sum(col.count("SC") for col in events[0]["board"])
         if crit == "k0":

@@ -12,7 +12,7 @@
 |---|---|---|
 | Résultats pré-calculés | Le RGS tire un résultat dans une table de correspondance pondérée (*lookup table*) publiée avec la version mathématique. Le front n'influence jamais le résultat. | Le moteur Python génère tous les tours en amont (« books »). Le front ne fait que **rejouer la liste d'événements** reçue. |
 | Jeux sans état | Chaque mise est indépendante. Interdits : jackpots, jeu de quitte-ou-double, *continuation*, encaissement anticipé. | Aucune jauge ni multiplicateur ne survit à un tour. L'énergie est remise à zéro à chaque tour, le bonus se termine dans le même tour. |
-| Modes | 20 modes maximum ; le mode le moins cher doit coûter 1,0×. | 9 modes : `stable`, `dynamic`, `chaos` (1×), `*_boost` (3×), `breach`, `overclock`, `collapse` (achat de fonction). |
+| Modes | 20 modes maximum ; le mode le moins cher doit coûter 1,0×. | 11 modes : `stable`, `dynamic`, `chaos` (1×), `*_boost` (3×), `breach`, `overclock`, `collapse` (achat de bonus), `override`, `surge` (tours spéciaux). |
 | Originalité | Créations originales, aucune marque Stake, droits sur tous les assets. | Univers, symboles et noms originaux ; tous les assets du prototype sont générés par code ou à produire (voir `ASSET_MANIFEST.md`). |
 | Public | Rien qui attire les mineurs. | Direction artistique adulte (cyberpunk), aucun personnage enfantin. |
 

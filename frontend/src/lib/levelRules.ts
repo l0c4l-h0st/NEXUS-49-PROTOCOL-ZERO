@@ -29,6 +29,7 @@ export function levelRules(level: LevelKey, t: T): RuleLine[] {
   if (lv.mobileWilds > 0) out.push({ icon: 'DW', text: t(`rule.drones.${lv.mobileWilds === 1 ? 'one' : 'many'}`, { n: lv.mobileWilds }) });
   if (lv.crates) out.push({ icon: 'CR', text: t('rule.crates') });
   if (lv.rewrite) out.push({ icon: null, text: t('rule.rewrite') });
+  if (lv.events) out.push({ icon: 'MC', text: t('rule.events', { list: `${Math.min(...lv.events.overrideCounts)}–${Math.max(...lv.events.overrideCounts)}` }) });
   if (!lv.mobileWilds && lv.stickyTurns) out.push({ icon: 'SW', text: t('rule.sticky', { n: lv.stickyTurns }) });
   if (lv.levelUpOn && lv.nextLevel) out.push({ icon: 'SC', text: t('rule.levelUp', { n: lv.levelUpOn, level: LEVEL_TITLES[lv.nextLevel as LevelKey] }) });
   else if (lv.retrigger['2']) out.push({ icon: 'SC', text: t('rule.retrigger', { n: lv.retrigger['2'] }) });

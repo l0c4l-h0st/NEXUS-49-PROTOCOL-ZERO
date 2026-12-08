@@ -15,10 +15,11 @@ qui ne fait que rejouer les événements choisis par le RGS.
 
 | | |
 |---|---|
-| Modes | 9 : `stable`, `dynamic`, `chaos` (1×) · `stable_boost`, `dynamic_boost`, `chaos_boost` (3×) · `breach` (75×), `overclock` (261×), `collapse` (780×) |
+| Modes | 11 : `stable`, `dynamic`, `chaos` (1×) · `stable_boost`, `dynamic_boost`, `chaos_boost` (3×) · bonus achetables `breach` (100×), `overclock` (300×), `collapse` (1 000×) · tours spéciaux `override` (50×), `surge` (500×) |
+| Signature | les **cœurs multiplicateurs** : leurs valeurs s'additionnent dans le MULTIPLICATEUR DU TOUR, qui multiplie le gain du tour |
 | RTP | **96,699 %** dans chaque mode (fraction exacte des poids publiés, jamais au-dessus de 96,70 %) |
 | Gain maximal | **100 000×** la mise de base, plafonné sur le tour entier |
-| Simulations | 100 000 livres par mode, 900 000 livres rejoués et vérifiés |
+| Simulations | 100 000 livres par mode, 1 100 000 livres rejoués et vérifiés |
 | Contrôles Stake Engine | tests critiques OK, contrôles de risque 6/6, mise de base max 500 $ |
 
 Détails, distributions et limites : `documentation/04_RAPPORT_MATHEMATIQUE.md` (généré).
@@ -32,7 +33,8 @@ frontend/            client Svelte 5 + PixiJS 8 + TypeScript (Vite), tests Vites
                      (illustrations optimisées : frontend/src/assets/art/)
 shared/              game-data.json : données de règles exportées de la math pour le front
 simulations/         résumés des simulations (statistiques, contrôles, empreintes SHA-256)
-documentation/       analyse des docs officielles, game design, spécifications, rapports
+documentation/       analyse des docs officielles, game design, spécifications, rapports, étude de marché
+marketing/           vignette de lobby 3:4, visuel 16:9 et bande-annonce (scripts dans frontend/scripts/)
 assets/              notes par famille d'assets (masters dans le Drive du projet ; voir ASSET_MANIFEST.md § 15)
 scripts/             installation du Math SDK, chaîne mathématique, import des assets, contrôles
 tests/               index des suites de tests (elles vivent à côté du code)
@@ -94,6 +96,19 @@ python3 scripts/import_assets.py <dossier_du_pack>
 
 Correspondances, éléments non utilisés et défauts relevés : `ASSET_MANIFEST.md` § 15.
 
+### Vitrine (vignette, visuel, bande-annonce)
+
+```bash
+cd frontend && node scripts/make_showcase.mjs
+```
+
+```bash
+cd frontend && npm run build:demo && node scripts/make_trailer.mjs
+```
+
+Le premier script compose `marketing/lobby_tile_3x4.png` et `marketing/key_visual_16x9.png` à
+partir du pack ; le second enregistre la démo et monte `marketing/trailer.mp4` (ffmpeg requis).
+
 ### Tous les contrôles
 
 ```bash
@@ -115,6 +130,7 @@ de production, puis Playwright (desktop et mobile).
 | `documentation/06_CONFORMITE.md` | checklist de conformité avec preuves et statuts |
 | `documentation/07_DIRECTION_ARTISTIQUE.md` | palette, environnements, mouvement, design sonore |
 | `documentation/08_PLAN_ET_LIMITES.md` | limites connues et plan de route |
+| `documentation/09_ETUDE_DE_MARCHE.md` | ce qui fait marcher les slots les plus joués, sources, et ce que le jeu en a tiré |
 | `ASSET_MANIFEST.md` | **bible de direction artistique** : planche de référence, méthode anti-« rendu IA », prompts détaillés de chaque asset (symboles, décors, interface, effets), briefs musique et effets sonores, contrôle qualité ; § 15 : intégration du pack |
 
 ## Jeu responsable

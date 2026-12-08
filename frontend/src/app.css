@@ -124,3 +124,6 @@ button:focus-visible, [tabindex]:focus-visible, input:focus-visible, select:focu
   will-change: transform, opacity;
 }
 .win-chip small { font-size: 0.7em; color: var(--chip, var(--lime)); }
+/* MULTIPLIER CORE values flying to the spin multiplier meter, then onto WIN */
+.win-chip.core { --chip: var(--magenta); color: var(--magenta); }
+.win-chip.core.total { color: var(--white); background: rgba(40, 0, 22, 0.94); box-shadow: 0 0 26px var(--magenta); }

@@ -1,12 +1,15 @@
 import { expect, test } from '@playwright/test';
+import fs from 'node:fs';
 import { amountOf, DEMO, demoBookId, finishRound, playRound, roundsDone, waitIdle } from './helpers';
+
+const GAME = JSON.parse(fs.readFileSync(new URL('../../shared/game-data.json', import.meta.url), 'utf8'));
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     // fresh demo wallet, fast animations
     if (!sessionStorage.getItem('e2e-init')) {
       localStorage.clear();
-      localStorage.setItem('nexus49.settings.v1', JSON.stringify({ turbo: 2, sound: false }));
+      localStorage.setItem('nexus49.settings.v1', JSON.stringify({ turbo: 2, sound: false, welcome: false }));
       sessionStorage.setItem('e2e-init', '1');
     }
   });
@@ -51,6 +54,39 @@ test('feature access requires confirmation and charges the bonus cost', async ({
   await waitIdle(page);
   const win = amountOf((await page.getByTestId('win').textContent())!);
   expect(amountOf((await balance.textContent())!)).toBeCloseTo(before - cost + win, 2);
+});
+
+test('a feature spin is offered beside the bonuses and charges its own cost', async ({ page }) => {
+  await page.goto(`${DEMO}?local=1`);
+  await waitIdle(page);
+  const balance = page.getByTestId('balance');
+  const before = amountOf((await balance.textContent())!);
+  const bet = amountOf((await page.getByTestId('bet').textContent())!);
+  await page.getByRole('button', { name: 'FEATURE ACCESS' }).click();
+  await expect(page.getByRole('heading', { name: 'FEATURE SPINS' })).toBeVisible();
+  await page.getByTestId('feature-override').click();
+  const rounds = await roundsDone(page);
+  await page.getByTestId('confirm-feature').click();
+  const cost = GAME.modes.find((m: { name: string }) => m.name === 'override').cost * bet;
+  await expect.poll(async () => amountOf((await balance.textContent())!)).toBeCloseTo(before - cost, 2);
+  await finishRound(page, rounds);
+  await waitIdle(page);
+  const win = amountOf((await page.getByTestId('win').textContent())!);
+  expect(amountOf((await balance.textContent())!)).toBeCloseTo(before - cost + win, 2);
+});
+
+test('the welcome screen opens once and can be turned off', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('nexus49.settings.v1', JSON.stringify({ turbo: 2, sound: false, welcome: true })));
+  await page.goto(`${DEMO}?local=1`);
+  const welcome = page.getByTestId('welcome');
+  await expect(welcome).toBeVisible({ timeout: 30_000 });
+  await expect(welcome).toContainText(`${GAME.maxWinX.toLocaleString('en-US')}×`);
+  await expect(welcome).toContainText('MULTIPLIER CORES');
+  await welcome.getByRole('checkbox').check();
+  await page.getByTestId('welcome-play').click();
+  await expect(welcome).toHaveCount(0);
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('nexus49.settings.v1')!));
+  expect(saved.welcome).toBe(false);
 });
 
 test('an interrupted round resumes after a reload', async ({ page }) => {
@@ -146,7 +182,7 @@ test('replay fits a small popout', async ({ page }) => {
 });
 
 test('a bonus starts with its rules card and waits for START', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('nexus49.settings.v1', JSON.stringify({ turbo: 0, sound: false })));
+  await page.addInitScript(() => localStorage.setItem('nexus49.settings.v1', JSON.stringify({ turbo: 0, sound: false, welcome: false })));
   await page.goto(`${DEMO}?local=1`);
   await waitIdle(page);
   await page.getByRole('button', { name: 'DEV' }).click();
@@ -154,7 +190,7 @@ test('a bonus starts with its rules card and waits for START', async ({ page }) 
   const card = page.getByTestId('bonus-card');
   await expect(card).toBeVisible({ timeout: 30_000 });
   await expect(card).toContainText('BREACH');
-  await expect(card).toContainText('10 FREE SPINS');
+  await expect(card).toContainText(`${GAME.levels.breach.spins} FREE SPINS`);
   // it waits for the player (no autoplay, no turbo)
   await page.waitForTimeout(3000);
   await expect(card).toBeVisible();

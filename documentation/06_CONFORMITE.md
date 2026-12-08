@@ -29,10 +29,10 @@ Suites de tests citées :
 | Gain max plus fréquent que 1 / 10 000 000 | **VÉRIFIÉ** | rapport § 2 (le plus rare : 1 / 8 456 376 en `stable`) |
 | Pas de trou dans la distribution des gains des achats | **VÉRIFIÉ** | critère `bigwin` de `breach` ; rapport § 4 |
 | Contrôles non critiques (écart-type, CVaR, ETL, queues) | **VÉRIFIÉ** | rapport § 6 : tous OK ; « Risk checks 6 of 6 pass — max base bet $500 » |
-| Coût des achats calculé, identique dans le code, les fichiers et l'interface | **TESTÉ** | `py: test_published.py::test_feature_costs_match_config`, `e2e-demo` « feature access requires confirmation and charges the bonus cost » |
-| Un achat ne mène jamais à PROTOCOL ZERO | **TESTÉ** | `py: test_engine.py::test_protocol_zero_is_never_purchasable`, `test_published.py::test_boost_never_increases_protocol_zero` (P(PZ) = 0 pour les achats), vérificateur |
+| Prix des achats fixes et ronds (bonus 100×/300×/1 000×, tours spéciaux 50×/500×), identiques dans le code, les fichiers et l'interface | **TESTÉ** | `py: test_published.py::test_feature_costs_match_config`, `test_engine.py::test_purchase_prices_are_round_and_fixed`, `e2e-demo` « feature access requires confirmation and charges the bonus cost », « a feature spin is offered beside the bonuses and charges its own cost » |
+| Un achat (bonus ou tour spécial) ne mène jamais à PROTOCOL ZERO | **TESTÉ** | `py: test_engine.py::test_protocol_zero_is_never_purchasable`, `test_feature_spin_always_corrupts_then_overrides` (jamais 6 ZERO KEYS), `test_published.py::test_boost_never_increases_protocol_zero` (P(PZ) = 0 pour les achats), vérificateur de livres |
 | BOOST n'augmente pas la fréquence de PROTOCOL ZERO | **TESTÉ** | `py: test_engine.py::test_boost_never_raises_protocol_zero_probability`, `test_published.py::test_boost_never_increases_protocol_zero` ; rapport § 3 |
-| Chaque livre rejoué indépendamment (grilles, clusters, multiplicateurs, total) | **TESTÉ** | `verify_books.py` : 900 000 / 900 000 livres OK (`simulations/verify_report.json`) |
+| Chaque livre rejoué indépendamment (grilles, clusters, multiplicateurs, total) | **TESTÉ** | `verify_books.py` : 1 100 000 / 1 100 000 livres OK (`simulations/verify_report.json`) |
 | Gains multiples de 0,1× (centièmes multiples de 10) | **TESTÉ** | `py: test_published.py::test_lookup_table`, `test_grid_paytable.py::test_paytable_values_are_valid_rgs_amounts`, vérificateur |
 | Noms de modes sans terme interdit, identiques partout | **TESTÉ** | `py: test_published.py::test_modes_and_names`, `unit: i18n.test.ts` |
 | 100 000 à 1 000 000 simulations par mode | **VÉRIFIÉ** | 100 000 par mode (bas de la fourchette) ; `run.py --sims` permet 1 000 000 |
@@ -69,7 +69,7 @@ Suites de tests citées :
 | Tient sans défilement, du 1920×1080 au 480×270, portrait et paysage | **TESTÉ** | `e2e-demo` « fits W×H without scrolling » (8 tailles, captures dans `frontend/test-results/`) |
 | Mobile | **TESTÉ** | projet Playwright `mobile` (Pixel 7) ; appareils réels : **À FAIRE** |
 | Zoom par double tap désactivé | **VÉRIFIÉ** | `touch-action: manipulation` (`app.css`) et `user-scalable=no` (`index.html`) |
-| Confirmation pour tout mode coûtant plus de 2× (achats et BOOST 3×) | **TESTÉ** | `e2e-demo` « feature access requires confirmation… », « BOOST (3x cost) must be confirmed… » |
+| Confirmation pour tout mode coûtant plus de 2× (bonus, tours spéciaux et BOOST 3×) | **TESTÉ** | `e2e-demo` « feature access requires confirmation… », « BOOST (3x cost) must be confirmed… » |
 | Autoplay uniquement après confirmation | **TESTÉ** | `e2e-prod` « autoplay starts only after confirmation and stops after the chosen count » |
 | Barre d'espace = bouton de mise | **TESTÉ** | `e2e-prod` « the space bar starts a round » |
 | Solde, mise et gain toujours visibles ; gain mis à jour par étapes | **TESTÉ** | `e2e-prod` (montants vérifiés), `e2e-demo` |
@@ -88,7 +88,7 @@ Suites de tests citées :
 | Exigence | Statut | Preuve |
 |---|---|---|
 | `GET /bet/replay/{game}/{version}/{mode}/{event}` sans session ni appel wallet | **TESTÉ** | `e2e-prod` « replay through the RGS, without any wallet call », `unit: rgs/http.test.ts` |
-| Bouton PLAY, animation complète, PLAY AGAIN, coût réel et gain affichés | **TESTÉ** | `e2e-prod` (coût réel 75 × 2,00 € = 150,00 €), `e2e-demo` « replay mode plays a recorded round » |
+| Bouton PLAY, animation complète, PLAY AGAIN, coût réel et gain affichés | **TESTÉ** | `e2e-prod` (coût réel 100 × 2,00 € = 200,00 €), `e2e-demo` « replay mode plays a recorded round » |
 | Erreur claire si le tour est introuvable (404 sans corps) | **TESTÉ** | `e2e-prod` « unknown replay shows an error », `unit: rgs/http.test.ts` |
 | Fonctionne en petite fenêtre (popout S) | **TESTÉ** | `e2e-demo` « replay fits a small popout » |
 | Identifiants de tours remarquables par mode pour les relecteurs | **VÉRIFIÉ** | `export_frontend.py` (`showcase` dans `shared/game-data.json`) |

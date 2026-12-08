@@ -25,6 +25,15 @@ function winTarget(): HTMLElement | null {
   return null;
 }
 
+/** The spin multiplier meter the core values fly to (see Hud.svelte). */
+function coreTarget(): HTMLElement | null {
+  for (const el of document.querySelectorAll<HTMLElement>('[data-core-target]')) {
+    const r = el.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0) return el;
+  }
+  return null;
+}
+
 export function createPresenter(
   renderer: GridRenderer,
   fmtBook: (amount: number) => string,
@@ -137,7 +146,96 @@ export function createPresenter(
     );
   }
 
+  /** A chip of text that pops at a page point and flies to an element. */
+  function chip(text: string, x: number, y: number, cls: string, size: number) {
+    const layer = document.querySelector<HTMLElement>('.fx-layer');
+    if (!layer) return null;
+    const el = document.createElement('div');
+    el.className = `win-chip ${cls}`;
+    el.style.fontSize = `${size}px`;
+    el.textContent = text;
+    layer.appendChild(el);
+    const w = el.offsetWidth;
+    const h = el.offsetHeight;
+    const left = Math.min(Math.max(4, x - w / 2), innerWidth - w - 4);
+    el.style.left = `${left}px`;
+    el.style.top = `${y - h / 2}px`;
+    return { el, x: left + w / 2, y };
+  }
+
+  function flyTo(c: { el: HTMLElement; x: number; y: number }, target: HTMLElement | null, duration: number, delay = 0) {
+    const tr = target?.getBoundingClientRect();
+    const dx = tr ? tr.left + tr.width / 2 - c.x : 0;
+    const dy = tr ? tr.top + tr.height / 2 - c.y : -40;
+    return c.el.animate(
+      [
+        { transform: 'translate(0, 0) scale(1)', opacity: 1 },
+        { transform: `translate(${dx}px, ${dy}px) scale(0.5)`, opacity: 0.4 },
+      ],
+      { duration, delay, easing: 'cubic-bezier(0.55, 0, 0.8, 0.45)', fill: 'forwards' },
+    );
+  }
+
+  function bump(el: HTMLElement | null, scale = 1.25) {
+    el?.animate(
+      [
+        { transform: `scale(${scale})`, filter: 'brightness(2)' },
+        { transform: 'none', filter: 'none' },
+      ],
+      { duration: renderer.dur(380) || 1, easing: 'ease-out' },
+    );
+  }
+
+  /**
+   * Signature moment: every MULTIPLIER CORE of the winning spin lights up and its
+   * value flies into the spin multiplier meter; the total then flies onto the
+   * WIN counter, which climbs to the multiplied amount (CountUp.svelte).
+   */
+  async function multiply(cores: { pos: Pos; value: number }[], coreMult: number, globalMult: number) {
+    const color = 0xff168f;
+    await renderer.pulse(cores.map((c) => c.pos), color);
+    const layer = document.querySelector<HTMLElement>('.fx-layer');
+    const fly = renderer.dur(420);
+    if (!layer || fly === 0 || typeof layer.animate !== 'function') return;
+    const meter = coreTarget();
+    const size = Math.max(13, Math.min(28, renderer.cellSize * 0.34));
+    const chips = cores
+      .map((c) => {
+        const p = renderer.pagePoint(c.pos[0], c.pos[1]);
+        return chip(`×${c.value}`, p.x, p.y, 'core', size);
+      })
+      .filter((c): c is NonNullable<typeof c> => c !== null);
+    const step = renderer.dur(110);
+    await run(
+      chips.map((c, i) =>
+        c.el.animate(
+          [
+            { transform: 'scale(0.3)', opacity: 0 },
+            { transform: 'scale(1.2)', opacity: 1, offset: 0.7 },
+            { transform: 'scale(1)', opacity: 1 },
+          ],
+          { duration: renderer.dur(200), delay: i * step, easing: 'ease-out', fill: 'both' },
+        ),
+      ),
+    );
+    await hold(260);
+    await run(chips.map((c, i) => flyTo(c, meter, fly, i * renderer.dur(70))));
+    chips.forEach((c) => c.el.remove());
+    bump(meter, 1.35);
+    await hold(320);
+    // the total multiplier slams onto the WIN counter
+    const total = coreMult * globalMult;
+    const mr = meter?.getBoundingClientRect();
+    const big = mr ? chip(`×${total}`, mr.left + mr.width / 2, mr.top + mr.height / 2, 'core total', size * 1.5) : null;
+    if (big) {
+      await run([flyTo(big, winTarget(), renderer.dur(480))]);
+      big.el.remove();
+    }
+    bump(winTarget());
+  }
+
   return {
+    multiply,
     setBoard(board: Board, level: LevelKey) {
       ui.level = level;
       renderer.setTheme(level);

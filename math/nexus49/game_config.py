@@ -14,11 +14,15 @@ Base modes (stable, dynamic, chaos and their *_boost versions):
           SYSTEM COLLAPSE / PROTOCOL ZERO
   wincap  6 scatters, bonus generated with re-weighted (never rule-changing) tables
           and kept only if the round reaches the maximum win
-Feature modes (breach, overclock, collapse):
+Purchased bonuses (breach, overclock, collapse):
   bonus   the purchased bonus, natural tables
   wincap  as above, kept only if the round reaches the maximum win
   bigwin  (breach only) re-weighted tables as for wincap, kept only if the round
           pays at least BIGWIN_MIN_X but less than the maximum win
+Feature spins (override, surge):
+  spin    the purchased spin, natural tables (3-5 scatters can trigger a bonus)
+  wincap  5 scatters (SYSTEM COLLAPSE), re-weighted tables, kept only if the round
+          reaches the maximum win
 
 `quota` only decides how many books of each criteria are simulated. The weight of
 each book in the published lookup table is set afterwards by balance.py from the
@@ -83,6 +87,13 @@ def base_distributions() -> list:
     ]
 
 
+def spin_distributions() -> list:
+    return [
+        _dist("wincap", FEATURE_QUOTAS["wincap"], {"scatters": 5, "bias": True, "force_freegame": True}, float(WINCAP_X)),
+        _dist("spin", FEATURE_QUOTAS["bonus"], {}),
+    ]
+
+
 def feature_distributions(mode_name: str) -> list:
     dists = [_dist("wincap", FEATURE_QUOTAS["wincap"], {"bias": True, "force_freegame": True}, float(WINCAP_X))]
     big = FEATURE_BIGWIN_QUOTA.get(mode_name, 0.0)
@@ -142,8 +153,12 @@ class GameConfig(Config):
                     rtp=self.rtp,
                     max_win=float(WINCAP_X),
                     auto_close_disabled=False,
-                    is_feature=not bool(mode.buy_level),
-                    is_buybonus=bool(mode.buy_level),
-                    distributions=feature_distributions(mode.name) if mode.buy_level else base_distributions(),
+                    is_feature=not (mode.buy_level or mode.feature_spin),
+                    is_buybonus=bool(mode.buy_level or mode.feature_spin),
+                    distributions=(
+                        feature_distributions(mode.name) if mode.buy_level
+                        else spin_distributions() if mode.feature_spin
+                        else base_distributions()
+                    ),
                 )
             )

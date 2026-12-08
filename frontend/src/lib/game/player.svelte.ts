@@ -3,7 +3,8 @@
  * presenter (renderer + overlays) to animate each event. The outcome is never
  * computed here; the board is rebuilt from the events (board.ts).
  */
-import { Board, applyEvent } from './board';
+import { Board, applyEvent, coreSum } from './board';
+import { GAME } from '../gameData';
 import type { ClusterWin, EventOf, GameEvent, LevelKey, Pos } from './events';
 import type { Fx } from '../../render/renderer';
 import { SYMBOL_INFO } from '../../render/symbols';
@@ -29,6 +30,11 @@ export interface Presenter {
   card(info: CardInfo): Promise<void>;
   /** end-of-round celebration of a big win (book units) */
   bigWin(amount: number): Promise<void>;
+  /**
+   * The signature moment: the MULTIPLIER CORES of a winning spin charge the
+   * spin multiplier, which then multiplies the spin win.
+   */
+  multiply(cores: { pos: Pos; value: number }[], coreMult: number, globalMult: number): Promise<void>;
   sfx(name: string, intensity?: number): void;
 }
 
@@ -52,6 +58,8 @@ export class RoundView {
   cascadeMult = $state(1);
   persistentMult = $state(1);
   globalMult = $state(1);
+  /** sum of the MULTIPLIER CORES on the board (the spin multiplier if the spin wins) */
+  cores = $state(0);
   energy = $state(0);
   phaseName = $state('');
   /** SYSTEM COLLAPSE phase (1-3), 0 outside it */
@@ -74,6 +82,7 @@ export class RoundView {
     this.cascadeMult = 1;
     this.persistentMult = 1;
     this.globalMult = 1;
+    this.cores = 0;
     this.energy = 0;
     this.phaseName = '';
     this.phase = 0;
@@ -120,9 +129,6 @@ export function updateView(v: RoundView, ev: GameEvent): void {
       break;
     case 'energy':
       v.energy += ev.gained;
-      break;
-    case 'energyFeature':
-      if (ev.globalMult) v.globalMult = ev.globalMult;
       break;
     case 'spinWin':
       v.roundWin = ev.totalWin;
@@ -225,12 +231,14 @@ export class RoundPlayer {
       if (i < from) {
         this.board = applyEvent(this.board, ev);
         updateView(v, ev);
+        v.cores = coreSum(this.board, GAME.caps.coreMult);
         if (i === from - 1 && this.board) p.setBoard(this.board, v.level);
         continue;
       }
       if (ev.type === 'freeSpin') opts.checkpoint?.(i);
       await this.animate(ev, t, events[i + 1]);
       updateView(v, ev);
+      v.cores = coreSum(this.board, GAME.caps.coreMult);
     }
     return v.final;
   }
@@ -270,10 +278,6 @@ export class RoundPlayer {
         await p.reveal(this.board, ev.level, ev.gameType === 'basegame');
         return;
       }
-      case 'crateReveal':
-        this.board = applyEvent(this.board, ev)!;
-        await p.morph(ev.positions, this.board, C.white);
-        return;
       case 'wildExpand':
         this.board = applyEvent(this.board, ev)!;
         await p.morph(ev.cells, this.board, C.lime);
@@ -285,22 +289,6 @@ export class RoundPlayer {
         const detail =
           ev.name === 'DATA_CORRUPTION' ? t('ev.corruption', { sym: symName(ev.symbol) }) : tn('ev.override', cells.length);
         await Promise.all([p.announce(ev.name.replace('_', ' '), detail, 'system'), p.morph(cells, this.board, C.magenta)]);
-        return;
-      }
-      case 'energyFeature': {
-        this.board = applyEvent(this.board, ev)!;
-        p.sfx(ev.name === 'POWER_SURGE' ? 'surge' : 'glitch');
-        const n = (ev.changes ?? []).length;
-        const detail =
-          ev.name === 'POWER_SURGE'
-            ? t('ev.surge', { n: ev.globalMult ?? 2 })
-            : ev.name === 'SYSTEM_GLITCH'
-              ? tn('ev.glitch', n)
-              : tn('ev.drone', n);
-        await Promise.all([
-          p.announce(ev.name.replace('_', ' '), detail, 'energy'),
-          p.morph((ev.changes ?? []).map((c) => c.pos), this.board, C.orange, ev.name === 'DRONE_INTERVENTION' ? 'drone' : undefined),
-        ]);
         return;
       }
       case 'winInfo':
@@ -327,11 +315,10 @@ export class RoundPlayer {
         if (ev.spinWin > 0 && (ev.coreMult > 1 || ev.globalMult > 1)) {
           const m = ev.coreMult * ev.globalMult;
           p.sfx('mult');
-          await p.pulse(
-            ev.multCores.map((c) => c.pos),
-            C.magenta,
-          );
-          await p.announce(`×${m}`, t('ev.mult', { n: m }), 'mult');
+          await Promise.all([
+            p.multiply(ev.multCores, ev.coreMult, ev.globalMult),
+            p.announce(`×${m}`, t('ev.mult', { n: m }), 'mult'),
+          ]);
         }
         return;
       case 'scatterTrigger':

@@ -41,7 +41,7 @@ Principes :
 | Nuit | `#080B14` | fond, panneaux (avec transparence) |
 | Bleu électrique | `#00C8FF` | éléments technologiques, accent principal, L1, SW |
 | Violet néon | `#8B35FF` | bonus et interface, multiplicateurs (MW, MC), L3 |
-| Rose magenta | `#FF168F` | effets énergétiques, ENERGY CORE, H3 |
+| Rose magenta | `#FF168F` | MULTIPLICATEUR DU TOUR (compteur, pastilles « ×v »), effets énergétiques, ENERGY CORE, H3 |
 | Vert acide | `#B9FF35` | données et circuits, L2, EXPANDING WILD |
 | Orange électrique | `#FF7A18` | alertes et éléments spéciaux, L5, DRONE WILD, chaleur d'OVERCLOCK |
 | Blanc froid | `#E8F4FF` | texte et informations, WILD, AI OVERLORD |
@@ -77,7 +77,7 @@ Objets du cahier des charges (§ 7) ; prompts détaillés dans `ASSET_MANIFEST.m
 | Bas | L1–L5 | DATA CHIP (puce bleue), ENERGY CELL (batterie verte), NEON CIRCUIT (circuit violet), ACCESS KEY (carte holographique), SIGNAL MODULE (module orange à antenne) | composants simples et compacts, 78 % de la case |
 | Hauts | H1–H5 | CYBER DRONE, QUANTUM CORE, CYBER MASK, NEXUS CRYSTAL, AI OVERLORD | objets en métal premium, plus grands et plus détaillés ; AI OVERLORD est le plus prestigieux |
 | Wilds | W, MW, EW, SW, DW | même badge hexagonal, couleur et élément propres (sigil, fenêtre de valeur, chevrons, pinces, rotors) | le mot WILD, la valeur et le compteur sont écrits par l'interface |
-| Spéciaux | SC, EC, MC, CR | ZERO KEY (clé d'accès **triangulaire**, seul triangle du jeu), ENERGY CORE (gélule magenta), MULTIPLIER CORE (anneau violet de face), MYSTERY CRATE (caisse scellée) | formes uniques ; la caisse ne montre jamais de faux lot |
+| Spéciaux | SC, EC, MC, CR | ZERO KEY (clé d'accès **triangulaire**, seul triangle du jeu), ENERGY CORE (gélule magenta), MULTIPLIER CORE (anneau violet de face), ENCRYPTED CRATE (caisse scellée) | formes uniques ; la caisse ne montre jamais de faux lot |
 
 Code fonctionnel des couleurs : violet = multiplicateur, magenta = énergie, orange = alerte
 ou élément spécial, vert acide = données et extension, bleu électrique = technologie et
@@ -118,7 +118,7 @@ les divise par 2, le super turbo par 4 ; avec **animations réduites**, aucune n
 | Cascade | 480 ms de dissolution + chute | **dissolution numérique** : glitch avec séparation rouge/cyan, puis le symbole se brise en pixels qui s'évaporent ; les survivants tombent (durée selon la hauteur) et rebondissent |
 | Transformation (wild, caisse, fonction) | 220 ms + 300 ms | éclat puis le nouveau symbole apparaît avec un léger rebond |
 | Impulsion (collecte, multiplicateur) | 600 ms | anneau qui s'allume puis s'éteint une fois |
-| Annonce | 1,7 s (1 s sans phrase) | bannière : un titre court + **une phrase avec l'effet concret** (« POWER SURGE — Tous les gains de ce tour ×2 ») |
+| Annonce | 1,7 s (1 s sans phrase) | bannière : un titre court + **une phrase avec l'effet concret** (« SIGNAL OVERRIDE — 3 symboles deviennent des cœurs multiplicateurs ») |
 | Changement de niveau | 260 ms + 420 ms (portail : 680 ms) | flash du plateau à la couleur du niveau, portail illustré qui s'ouvre en tournant |
 | Entrée en bonus, niveau supérieur | jusqu'au clic (30 s au plus) | fiche du niveau : nom, tours gratuits, grille, règles en 4-5 lignes avec les vrais symboles, bouton **COMMENCER** ; en turbo, autoplay et replay elle continue seule après 2,8 s (÷ vitesse) |
 | Fin de bonus | jusqu'au clic (9 s au plus) | récapitulatif : gain du bonus, tours joués, meilleur multiplicateur, niveaux atteints |

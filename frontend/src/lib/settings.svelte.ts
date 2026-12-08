@@ -9,6 +9,8 @@ export interface SettingsData {
   reducedMotion: boolean;
   reducedFlash: boolean;
   spacebar: boolean;
+  /** show the welcome screen when the game opens */
+  welcome: boolean;
 }
 
 function initial(): SettingsData {
@@ -22,6 +24,7 @@ function initial(): SettingsData {
     reducedMotion: prefersReduced,
     reducedFlash: prefersReduced,
     spacebar: true,
+    welcome: true,
   };
   try {
     const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(KEY) : null;

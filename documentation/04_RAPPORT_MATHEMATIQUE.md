@@ -10,15 +10,18 @@
 * **Génération** : Math SDK officiel Stake Engine (`run.py`), graine reproductible par tour.
   Chaque mode est découpé en *critères* : jeu de base sans déclenchement (`k0`), 3/4/5/6 scatters forcés (`k3`…`k6`),
   gain maximal (`wincap`, tables re-pondérées **sans changer les règles ni les valeurs possibles**, livre gardé seulement s'il
-  atteint le plafond) ; achats : `bonus`, `wincap` et, pour `breach`, `bigwin` (mêmes tables re-pondérées, livre gardé
-  seulement si le gain est dans [10 000× ; 100 000×[ : sans ce critère, la distribution naturelle de BREACH sautait de
-  ~10 000× au gain max).
+  atteint le plafond) ; achats de bonus : `bonus`, `wincap` et, pour `breach`, `bigwin` (mêmes tables re-pondérées, livre
+  gardé seulement si le gain est dans [10 000× ; 100 000×[ : sans ce critère, la distribution naturelle de BREACH sautait
+  de ~10 000× au gain max) ; tours spéciaux (`override`, `surge`) : `spin` (tour naturel) et `wincap` (5 scatters,
+  tables re-pondérées, gardé seulement s'il atteint le plafond).
 * **Pondération** (`balance.py`, remplace l'optimiseur du SDK) : poids d'un livre = P(critère) × 2^60 / N(critère).
   P(3/4/5 scatters) = probabilités naturelles des tables de scatters × un facteur unique résolu **en fractions exactes**
   pour un RTP de 96,699 % ; P(6 scatters) naturelle ; P(gain max) = valeur de conception ; pour les modes BOOST, P(6 scatters)
   est abaissée pour que la probabilité de PROTOCOL ZERO soit identique au mode 1× (BOOST ne l'augmente jamais).
-  Achats : coût = plus petit entier ≥ gain moyen / 0,96699 garantissant un gain max ≥ 1 / 1 000 000, puis P(gain max) résolue ;
-  P(`bigwin`) de `breach` = 1 / 40 000 (valeur de conception prolongeant la queue naturelle).
+  Achats (bonus et tours spéciaux) : **prix rond fixé par conception** ; le contenu du bonus ou du tour est réglé pour que
+  son gain moyen soit juste sous prix × 96,699 %, puis P(gain max) est résolue en fractions exactes (elle doit rester entre
+  1 / 10 000 000 et 1 / 5 000, sinon la génération échoue) ; P(`bigwin`) de `breach` = 1 / 40 000 (valeur de conception
+  prolongeant la queue naturelle).
 * **Contrôles** : RTP recalculé à partir des poids entiers publiés ; statistiques et tests de risque du SDK ;
   `verify_books.py` rejoue **chaque** livre (recalcul indépendant des grilles et des gains, cohérence table/livres,
   tailles de grille par niveau, contrats des critères).
@@ -27,27 +30,31 @@
 
 | Mode | Coût | Livres | RTP | dont jeu de base | dont bonus | Écart-type | Tours gagnants | Gain max (100 000×) |
 |---|---|---|---|---|---|---|---|---|
-| `stable` | 1× | 100 000 | 96.6990 % | 40.68 % | 56.02 % | 41.21 | 34.1 % | 1 / 8 456 376 |
-| `dynamic` | 1× | 100 000 | 96.6990 % | 45.70 % | 51.00 % | 46.24 | 32.3 % | 1 / 6 641 786 |
-| `chaos` | 1× | 100 000 | 96.6990 % | 37.54 % | 59.16 % | 55.48 | 28.7 % | 1 / 5 121 951 |
-| `stable_boost` | 3× | 100 000 | 96.6990 % | 12.31 % | 84.39 % | 23.37 | 35.4 % | 1 / 2 987 764 |
-| `dynamic_boost` | 3× | 100 000 | 96.6990 % | 15.63 % | 81.07 % | 27.53 | 33.4 % | 1 / 2 432 921 |
-| `chaos_boost` | 3× | 100 000 | 96.6990 % | 11.84 % | 84.86 % | 31.61 | 29.7 % | 1 / 1 819 127 |
-| `breach` | 75× | 100 000 | 96.6990 % | 0.00 % | 96.70 % | 6.13 | 100.0 % | 1 / 77 612 |
-| `overclock` | 261× | 100 000 | 96.6990 % | 0.00 % | 96.70 % | 2.74 | 100.0 % | 1 / 52 263 |
-| `collapse` | 780× | 100 000 | 96.6990 % | 0.00 % | 96.70 % | 1.21 | 100.0 % | 1 / 73 644 |
+| `stable` | 1× | 100 000 | 96.6990 % | 42.69 % | 54.01 % | 40.63 | 33.9 % | 1 / 8 559 783 |
+| `dynamic` | 1× | 100 000 | 96.6990 % | 45.11 % | 51.59 % | 47.44 | 32.2 % | 1 / 7 092 678 |
+| `chaos` | 1× | 100 000 | 96.6990 % | 39.24 % | 57.46 % | 57.63 | 28.4 % | 1 / 5 198 020 |
+| `stable_boost` | 3× | 100 000 | 96.6990 % | 13.28 % | 83.42 % | 24.02 | 35.0 % | 1 / 2 951 649 |
+| `dynamic_boost` | 3× | 100 000 | 96.6990 % | 14.06 % | 82.64 % | 27.17 | 33.0 % | 1 / 2 466 004 |
+| `chaos_boost` | 3× | 100 000 | 96.6990 % | 12.43 % | 84.27 % | 32.11 | 29.3 % | 1 / 1 719 425 |
+| `breach` | 100× | 100 000 | 96.6990 % | 0.00 % | 96.70 % | 4.42 | 100.0 % | 1 / 107 349 |
+| `overclock` | 300× | 100 000 | 96.6990 % | 0.00 % | 96.70 % | 2.44 | 100.0 % | 1 / 53 609 |
+| `collapse` | 1000× | 100 000 | 96.6990 % | 0.00 % | 96.70 % | 1.56 | 100.0 % | 1 / 7 170 |
+| `override` | 50× | 100 000 | 96.6990 % | 90.89 % | 5.81 % | 9.49 | 100.0 % | 1 / 47 270 |
+| `surge` | 500× | 100 000 | 96.6990 % | 95.55 % | 1.15 % | 1.91 | 100.0 % | 1 / 19 314 |
 
 RTP exacts (fractions des poids publiés) :
 
-* `stable` : 5574317828429719391/5764607523034045000 = 96.699000 %
-* `dynamic` : 11148635656955373969/11529215046067745000 = 96.699000 %
-* `chaos` : 2787158914286464951/2882303761517078750 = 96.699000 %
-* `stable_boost` : 33445906971873935507/34587645138203580000 = 96.699000 %
-* `dynamic_boost` : 33445906971795262553/34587645138203865000 = 96.699000 %
-* `chaos_boost` : 33445906971733898519/34587645138204165000 = 96.699000 %
-* `breach` : 836147674304062345813/864691128455107500000 = 96.699000 %
-* `overclock` : 90931059580644802843/94035160219494049875 = 96.699000 %
-* `collapse` : 724661317730818160153/749398977994431180000 = 96.699000 %
+* `stable` : 11148635656875444599/11529215046068070000 = 96.699000 %
+* `dynamic` : 5574317828482194397/5764607523033962500 = 96.699000 %
+* `chaos` : 11148635657118509737/11529215046068155000 = 96.699000 %
+* `stable_boost` : 1045184592870796537/1080863910568875000 = 96.699000 %
+* `dynamic_boost` : 42336591103527193/43781829288865500 = 96.699000 %
+* `chaos_boost` : 33445906971750958057/34587645138203745000 = 96.699000 %
+* `breach` : 159266223677003613659/164703072086692000000 = 96.699000 %
+* `overclock` : 278715891434914233247/288230376151702800000 = 96.699000 %
+* `collapse` : 2787158914349279297127/2882303761516973000000 = 96.699000 %
+* `override` : 6967897285868836359/7205759403792732500 = 96.699000 %
+* `surge` : 557431782869872125791/576460752303410600000 = 96.699000 %
 
 ## 3. Fréquence des bonus (par tour joué)
 
@@ -55,86 +62,93 @@ Un tour est compté pour un niveau s'il y entre (déclenchement direct ou monté
 
 | Mode | BREACH | OVERCLOCK | SYSTEM COLLAPSE | PROTOCOL ZERO |
 |---|---|---|---|---|
-| `stable` | 1 / 201 | 1 / 657 | 1 / 3 028 | 1 / 195 652 |
-| `dynamic` | 1 / 271 | 1 / 891 | 1 / 4 183 | 1 / 146 341 |
-| `chaos` | 1 / 301 | 1 / 973 | 1 / 4 525 | 1 / 98 361 |
-| `stable_boost` | 2.29 % | 1 / 143 | 1 / 664 | 1 / 195 652 |
-| `dynamic_boost` | 1.80 % | 1 / 181 | 1 / 845 | 1 / 146 341 |
-| `chaos_boost` | 1.54 % | 1 / 213 | 1 / 981 | 1 / 98 361 |
-| `breach` | 100.00 % | 13.84 % | 1.48 % | — |
-| `overclock` | — | 100.00 % | 15.63 % | — |
+| `stable` | 1 / 268 | 1 / 803 | 1 / 3 740 | 1 / 195 652 |
+| `dynamic` | 1 / 348 | 1 / 1 060 | 1 / 4 985 | 1 / 146 341 |
+| `chaos` | 1 / 394 | 1 / 1 182 | 1 / 5 832 | 1 / 98 361 |
+| `stable_boost` | 1.76 % | 1 / 172 | 1 / 793 | 1 / 195 652 |
+| `dynamic_boost` | 1.43 % | 1 / 213 | 1 / 937 | 1 / 146 341 |
+| `chaos_boost` | 1.16 % | 1 / 261 | 1 / 1 169 | 1 / 98 361 |
+| `breach` | 100.00 % | 16.54 % | 1.89 % | — |
+| `overclock` | — | 100.00 % | 16.62 % | — |
 | `collapse` | — | — | 100.00 % | — |
+| `override` | 1 / 242 | 1 / 701 | 1 / 3 202 | — |
+| `surge` | 1 / 242 | 1 / 881 | 1 / 3 959 | — |
 
-Les modes d'achat démarrent au niveau acheté (fréquence 1) ; ils ne peuvent jamais atteindre PROTOCOL ZERO.
+Les achats de bonus démarrent au niveau acheté (fréquence 1). Les tours spéciaux peuvent déclencher BREACH, OVERCLOCK ou
+SYSTEM COLLAPSE (3 à 5 scatters). Aucun achat ne peut atteindre PROTOCOL ZERO.
 
 ## 4. Distribution des gains (probabilité par tour, en × mise de base)
 
-| Gain | `stable` | `dynamic` | `chaos` | `stable_boost` | `dynamic_boost` | `chaos_boost` | `breach` | `overclock` | `collapse` |
-|---|---|---|---|---|---|---|---|---|---|
-| 0 | 65.87 % | 67.66 % | 71.26 % | 64.61 % | 66.60 % | 70.31 % | — | 1 / 49 800 | — |
-| [0 ; 1[ | 25.41 % | 24.09 % | 22.32 % | 24.96 % | 23.53 % | 21.99 % | 1 / 8 873 | 1 / 1 915 | — |
-| [1 ; 2[ | 3.84 % | 3.63 % | 2.91 % | 3.83 % | 3.69 % | 2.75 % | 1 / 1 842 | 1 / 1 038 | — |
-| [2 ; 5[ | 2.90 % | 2.65 % | 1.97 % | 2.68 % | 2.51 % | 1.95 % | 1 / 116 | 1 / 192 | — |
-| [5 ; 10[ | 1 / 108 | 1 / 116 | 1 / 165 | 1 / 125 | 1 / 112 | 1 / 148 | 4.20 % | 1.53 % | — |
-| [10 ; 20[ | 1 / 237 | 1 / 234 | 1 / 276 | 1 / 128 | 1 / 136 | 1 / 192 | 15.10 % | 4.25 % | — |
-| [20 ; 50[ | 1 / 289 | 1 / 268 | 1 / 355 | 1.18 % | 1 / 104 | 1 / 138 | 38.69 % | 15.42 % | 1 / 755 |
-| [50 ; 100[ | 1 / 625 | 1 / 615 | 1 / 755 | 1 / 160 | 1 / 184 | 1 / 198 | 24.32 % | 21.29 % | 1.71 % |
-| [100 ; 500[ | 1 / 867 | 1 / 839 | 1 / 767 | 1 / 216 | 1 / 213 | 1 / 210 | 15.77 % | 45.40 % | 45.67 % |
-| [500 ; 1000[ | 1 / 7 843 | 1 / 9 797 | 1 / 9 207 | 1 / 1 967 | 1 / 2 056 | 1 / 1 941 | 1 / 134 | 7.62 % | 30.95 % |
-| [1000 ; 5000[ | 1 / 22 520 | 1 / 18 255 | 1 / 11 272 | 1 / 4 419 | 1 / 3 474 | 1 / 3 093 | 1 / 444 | 3.67 % | 21.08 % |
-| [5000 ; 10000[ | 1 / 756 628 | 1 / 598 052 | 1 / 253 867 | 1 / 196 644 | 1 / 176 758 | 1 / 98 940 | 1 / 13 943 | 1 / 940 | 1 / 252 |
-| [10000 ; 100000[ | 1 / 1 973 987 | 1 / 2 045 888 | 1 / 939 498 | 1 / 2 929 330 | 1 / 536 917 | 1 / 269 088 | 1 / 40 000 | 1 / 3 213 | 1 / 1 423 |
-| ≥ 100 000 | 1 / 8 456 376 | 1 / 6 641 786 | 1 / 5 121 951 | 1 / 2 987 764 | 1 / 2 432 921 | 1 / 1 819 127 | 1 / 77 612 | 1 / 52 263 | 1 / 73 644 |
+| Gain | `stable` | `dynamic` | `chaos` | `stable_boost` | `dynamic_boost` | `chaos_boost` | `breach` | `overclock` | `collapse` | `override` | `surge` |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 66.09 % | 67.82 % | 71.61 % | 65.03 % | 66.99 % | 70.73 % | — | — | — | 1 / 33 201 | 1 / 9 961 |
+| [0 ; 1[ | 23.60 % | 23.24 % | 21.61 % | 23.51 % | 22.89 % | 21.42 % | 1 / 48 802 | 1 / 4 743 | — | 1 / 99 602 | — |
+| [1 ; 2[ | 4.98 % | 4.11 % | 3.08 % | 4.77 % | 4.01 % | 3.02 % | 1 / 10 845 | 1 / 1 556 | — | 1 / 589 | — |
+| [2 ; 5[ | 3.42 % | 2.91 % | 2.02 % | 3.22 % | 2.84 % | 2.08 % | 1 / 751 | 1 / 285 | — | 8.42 % | — |
+| [5 ; 10[ | 1 / 104 | 1 / 114 | 1 / 141 | 1 / 115 | 1 / 109 | 1 / 149 | 1.24 % | 1.03 % | — | 17.11 % | — |
+| [10 ; 20[ | 1 / 275 | 1 / 216 | 1 / 246 | 1 / 184 | 1 / 175 | 1 / 199 | 7.43 % | 3.24 % | — | 22.75 % | — |
+| [20 ; 50[ | 1 / 335 | 1 / 322 | 1 / 356 | 1 / 118 | 1 / 147 | 1 / 180 | 33.52 % | 13.00 % | 1 / 3 831 | 28.60 % | 1 / 1 992 |
+| [50 ; 100[ | 1 / 635 | 1 / 680 | 1 / 783 | 1 / 157 | 1 / 190 | 1 / 221 | 31.54 % | 19.97 % | 1 / 186 | 12.98 % | 3.49 % |
+| [100 ; 500[ | 1 / 921 | 1 / 858 | 1 / 834 | 1 / 207 | 1 / 202 | 1 / 205 | 24.62 % | 48.40 % | 33.33 % | 9.32 % | 68.42 % |
+| [500 ; 1000[ | 1 / 7 947 | 1 / 8 323 | 1 / 7 931 | 1 / 1 870 | 1 / 1 955 | 1 / 1 894 | 1.10 % | 9.01 % | 34.60 % | 1 / 198 | 19.35 % |
+| [1000 ; 5000[ | 1 / 19 463 | 1 / 17 215 | 1 / 11 055 | 1 / 3 981 | 1 / 3 397 | 1 / 2 916 | 1 / 254 | 4.73 % | 30.73 % | 1 / 692 | 8.39 % |
+| [5000 ; 10000[ | 1 / 547 554 | 1 / 473 153 | 1 / 294 824 | 1 / 159 509 | 1 / 118 894 | 1 / 67 132 | 1 / 8 873 | 1 / 692 | 1 / 151 | 1 / 99 602 | 1 / 429 |
+| [10000 ; 100000[ | 1 / 2 718 931 | 1 / 1 122 452 | 1 / 871 324 | 1 / 1 239 075 | 1 / 552 675 | 1 / 404 102 | 1 / 17 942 | 1 / 2 929 | 1 / 996 | 1 / 99 602 | 1 / 2 372 |
+| ≥ 100 000 | 1 / 8 559 783 | 1 / 7 092 678 | 1 / 5 198 020 | 1 / 2 951 649 | 1 / 2 466 004 | 1 / 1 719 425 | 1 / 107 349 | 1 / 53 609 | 1 / 7 170 | 1 / 47 270 | 1 / 19 314 |
 
-Nombre de montants de gain distincts publiés : `stable` 9 702, `dynamic` 10 437, `chaos` 11 413, `stable_boost` 9 699, `dynamic_boost` 10 521, `chaos_boost` 11 474, `breach` 6 816, `overclock` 11 970, `collapse` 21 616.
+Nombre de montants de gain distincts publiés : `stable` 10 557, `dynamic` 11 344, `chaos` 12 301, `stable_boost` 10 581, `dynamic_boost` 11 379, `chaos_boost` 12 477, `breach` 7 598, `overclock` 13 091, `collapse` 24 929, `override` 2 274, `surge` 4 673.
 
 ## 5. Critères de simulation
 
 | Mode | Critère | Livres | Gain moyen (×) | Probabilité publiée |
 |---|---|---|---|---|
-| `stable` | `k0` | 60 000 | 0.4075 | 99.41 % |
-| `stable` | `k3` | 20 000 | 57.4794 | 1 / 201 |
-| `stable` | `k4` | 10 000 | 210.5209 | 1 / 1 204 |
-| `stable` | `k5` | 6 000 | 622.6209 | 1 / 8 026 |
-| `stable` | `k6` | 3 500 | 2 395.8844 | 1 / 200 000 |
+| `stable` | `k0` | 60 000 | 0.4275 | 99.55 % |
+| `stable` | `k3` | 20 000 | 78.8507 | 1 / 268 |
+| `stable` | `k4` | 10 000 | 242.6919 | 1 / 1 607 |
+| `stable` | `k5` | 6 000 | 779.9801 | 1 / 10 712 |
+| `stable` | `k6` | 3 500 | 2 407.9353 | 1 / 200 000 |
 | `stable` | `wincap` | 500 | 100 000.0 | 1 / 9 000 000 |
-| `dynamic` | `k0` | 60 000 | 0.4576 | 99.56 % |
-| `dynamic` | `k3` | 20 000 | 69.5463 | 1 / 271 |
-| `dynamic` | `k4` | 10 000 | 243.6497 | 1 / 1 626 |
-| `dynamic` | `k5` | 6 000 | 761.9534 | 1 / 10 834 |
-| `dynamic` | `k6` | 3 500 | 3 175.1914 | 1 / 149 254 |
+| `dynamic` | `k0` | 60 000 | 0.4516 | 99.66 % |
+| `dynamic` | `k3` | 20 000 | 97.6305 | 1 / 348 |
+| `dynamic` | `k4` | 10 000 | 279.2712 | 1 / 2 088 |
+| `dynamic` | `k5` | 6 000 | 957.4371 | 1 / 13 917 |
+| `dynamic` | `k6` | 3 500 | 3 080.3245 | 1 / 149 254 |
 | `dynamic` | `wincap` | 500 | 100 000.0 | 1 / 7 500 000 |
-| `chaos` | `k0` | 60 000 | 0.3757 | 99.60 % |
-| `chaos` | `k3` | 20 000 | 87.5507 | 1 / 301 |
-| `chaos` | `k4` | 10 000 | 300.911 | 1 / 1 805 |
-| `chaos` | `k5` | 6 000 | 952.3992 | 1 / 12 038 |
-| `chaos` | `k6` | 3 500 | 3 931.1739 | 1 / 100 000 |
+| `chaos` | `k0` | 60 000 | 0.3927 | 99.70 % |
+| `chaos` | `k3` | 20 000 | 118.6775 | 1 / 394 |
+| `chaos` | `k4` | 10 000 | 336.5206 | 1 / 2 367 |
+| `chaos` | `k5` | 6 000 | 1 196.5076 | 1 / 15 782 |
+| `chaos` | `k6` | 3 500 | 3 998.3257 | 1 / 100 000 |
 | `chaos` | `wincap` | 500 | 100 000.0 | 1 / 6 000 000 |
-| `stable_boost` | `k0` | 60 000 | 0.3715 | 97.27 % |
-| `stable_boost` | `k3` | 20 000 | 57.8723 | 2.29 % |
-| `stable_boost` | `k4` | 10 000 | 212.9999 | 1 / 262 |
-| `stable_boost` | `k5` | 6 000 | 615.3063 | 1 / 1 743 |
-| `stable_boost` | `k6` | 3 500 | 2 360.7468 | 1 / 209 302 |
+| `stable_boost` | `k0` | 60 000 | 0.4006 | 97.90 % |
+| `stable_boost` | `k3` | 20 000 | 79.5586 | 1.76 % |
+| `stable_boost` | `k4` | 10 000 | 247.274 | 1 / 341 |
+| `stable_boost` | `k5` | 6 000 | 772.5328 | 1 / 2 274 |
+| `stable_boost` | `k6` | 3 500 | 2 433.0924 | 1 / 209 302 |
 | `stable_boost` | `wincap` | 500 | 100 000.0 | 1 / 3 000 000 |
-| `dynamic_boost` | `k0` | 60 000 | 0.4727 | 97.85 % |
-| `dynamic_boost` | `k3` | 20 000 | 68.9172 | 1.80 % |
-| `dynamic_boost` | `k4` | 10 000 | 263.3993 | 1 / 333 |
-| `dynamic_boost` | `k5` | 6 000 | 764.0161 | 1 / 2 218 |
-| `dynamic_boost` | `k6` | 3 500 | 3 185.0239 | 1 / 155 440 |
+| `dynamic_boost` | `k0` | 60 000 | 0.4237 | 98.30 % |
+| `dynamic_boost` | `k3` | 20 000 | 97.2186 | 1.43 % |
+| `dynamic_boost` | `k4` | 10 000 | 295.005 | 1 / 421 |
+| `dynamic_boost` | `k5` | 6 000 | 950.4356 | 1 / 2 806 |
+| `dynamic_boost` | `k6` | 3 500 | 3 047.6838 | 1 / 155 440 |
 | `dynamic_boost` | `wincap` | 500 | 100 000.0 | 1 / 2 500 000 |
-| `chaos_boost` | `k0` | 60 000 | 0.3571 | 98.17 % |
-| `chaos_boost` | `k3` | 20 000 | 84.5997 | 1.54 % |
-| `chaos_boost` | `k4` | 10 000 | 308.7398 | 1 / 390 |
-| `chaos_boost` | `k5` | 6 000 | 961.5461 | 1 / 2 603 |
-| `chaos_boost` | `k6` | 3 500 | 4 176.8452 | 1 / 103 448 |
+| `chaos_boost` | `k0` | 60 000 | 0.3742 | 98.61 % |
+| `chaos_boost` | `k3` | 20 000 | 119.4591 | 1.16 % |
+| `chaos_boost` | `k4` | 10 000 | 353.6602 | 1 / 516 |
+| `chaos_boost` | `k5` | 6 000 | 1 264.1088 | 1 / 3 440 |
+| `chaos_boost` | `k6` | 3 500 | 4 121.1074 | 1 / 103 448 |
 | `chaos_boost` | `wincap` | 500 | 100 000.0 | 1 / 2 000 000 |
-| `breach` | `bigwin` | 2 000 | 45 530.6549 | 1 / 40 000 |
-| `breach` | `bonus` | 97 600 | 71.1241 | 100.00 % |
-| `breach` | `wincap` | 400 | 100 000.0 | 1 / 378 943 |
-| `overclock` | `bonus` | 99 600 | 251.4773 | 100.00 % |
-| `overclock` | `wincap` | 400 | 100 000.0 | 1 / 109 964 |
-| `collapse` | `bonus` | 99 600 | 753.901 | 100.00 % |
-| `collapse` | `wincap` | 400 | 100 000.0 | 1 / 282 583 |
+| `breach` | `bigwin` | 2 000 | 48 192.0195 | 1 / 40 000 |
+| `breach` | `bonus` | 97 600 | 94.5659 | 100.00 % |
+| `breach` | `wincap` | 400 | 100 000.0 | 1 / 107 349 |
+| `overclock` | `bonus` | 99 600 | 289.2381 | 100.00 % |
+| `overclock` | `wincap` | 400 | 100 000.0 | 1 / 116 095 |
+| `collapse` | `bonus` | 99 600 | 953.1766 | 99.99 % |
+| `collapse` | `wincap` | 400 | 100 000.0 | 1 / 7 170 |
+| `override` | `spin` | 99 600 | 46.235 | 100.00 % |
+| `override` | `wincap` | 400 | 100 000.0 | 1 / 47 270 |
+| `surge` | `spin` | 99 600 | 478.3423 | 99.99 % |
+| `surge` | `wincap` | 400 | 100 000.0 | 1 / 19 314 |
 
 ## 6. Contrôles Stake Engine
 
@@ -143,31 +157,31 @@ Nombre de montants de gain distincts publiés : `stable` 9 702, `dynamic` 10 437
 | Test | Limite | Valeur | Résultat |
 |---|---|---|---|
 | Mode le moins cher | 1,0× | 1× | OK |
-| Écart-type des modes 1,0× | ≥ 0,6 | min 41.21 | OK |
+| Écart-type des modes 1,0× | ≥ 0,6 | min 40.63 | OK |
 | RTP de chaque mode | 96,0 % – 96,7 % | 96.6990 % – 96.6990 % | OK |
 | Gain max | ≤ 1 000 000× | 100 000× | OK |
-| Coût max | ≤ 50 000× | 780× | OK |
+| Coût max | ≤ 50 000× | 1000× | OK |
 
 ### Contrôles non critiques (pire valeur sur tous les modes, d'après `stats_summary.json` du SDK)
 
 | Contrôle | Limite | Pire valeur | Résultat |
 |---|---|---|---|
 | Gain max | ≤ 100000 | 100000 | OK |
-| Coût max | ≤ 5000 | 780 | OK |
-| Écart-type | ≤ 60 | 55.482 | OK |
-| CVaR par mise | ≤ 700 | 483.034 | OK |
-| CVaR absolue | ≤ 50000 | 14819.2 | OK |
-| P(≥ 5 000×) | ≤ 0.05 | 0.004682 | OK |
-| P(≥ 10 000×) | ≤ 0.01 | 0.0007164 | OK |
-| P(≥ 25 000×) | ≤ 0.005 | 6.933e-05 | OK |
-| P(≥ 50 000×) | ≤ 0.001 | 2.917e-05 | OK |
-| P(≥ 100 000×) | ≤ 0.0005 | 1.913e-05 | OK |
-| ETL > 40× (normalisé) | ≤ 0.9 | 0.6618 | OK |
-| ETL > 10 000× (normalisé) | ≤ 0.8 | 0.03958 | OK |
-| ETL somme | ≤ 1.5 | 0.7014 | OK |
-| ETL somme absolue | ≤ 10000 | 14.756 | OK |
+| Coût max | ≤ 5000 | 1000 | OK |
+| Écart-type | ≤ 60 | 57.629 | OK |
+| CVaR par mise | ≤ 700 | 490.936 | OK |
+| CVaR absolue | ≤ 50000 | 28103 | OK |
+| P(≥ 5 000×) | ≤ 0.05 | 0.007779 | OK |
+| P(≥ 10 000×) | ≤ 0.01 | 0.001143 | OK |
+| P(≥ 25 000×) | ≤ 0.005 | 0.0002198 | OK |
+| P(≥ 50 000×) | ≤ 0.001 | 0.0001495 | OK |
+| P(≥ 100 000×) | ≤ 0.0005 | 0.0001395 | OK |
+| ETL > 40× (normalisé) | ≤ 0.9 | 0.6755 | OK |
+| ETL > 10 000× (normalisé) | ≤ 0.8 | 0.04604 | OK |
+| ETL somme | ≤ 1.5 | 0.7081 | OK |
+| ETL somme absolue | ≤ 10000 | 44.883 | OK |
 
-Exposition : gain max 100 000× ⇒ mise de base max 500 $ ; coût du mode le plus cher à cette mise : 390 000 $ (limite 500 000 $). Le SDK indique : « Risk checks: 6 of 6 pass — max base bet $500 ».
+Exposition : gain max 100 000× ⇒ mise de base max 500 $ ; coût du mode le plus cher à cette mise : 500 000 $ (limite 500 000 $).
 
 Autres attentes : gain max plus fréquent que 1 / 10 000 000 dans chaque mode ; taux de tours gagnants des modes 1× bien plus fréquent que 1 / 50 (voir § 2) ; 100 000 simulations par mode.
 
@@ -175,39 +189,45 @@ Autres attentes : gain max plus fréquent que 1 / 10 000 000 dans chaque mode ; 
 
 | Mode | Livres publiés | Livres rejoués | Livres au gain max | Plus gros livre |
 |---|---|---|---|---|
-| `stable` | 100 000 | 100 000 | 505 | 181 Kio |
-| `dynamic` | 100 000 | 100 000 | 509 | 181 Kio |
-| `chaos` | 100 000 | 100 000 | 510 | 167 Kio |
-| `stable_boost` | 100 000 | 100 000 | 501 | 188 Kio |
-| `dynamic_boost` | 100 000 | 100 000 | 506 | 179 Kio |
-| `chaos_boost` | 100 000 | 100 000 | 518 | 172 Kio |
-| `breach` | 100 000 | 100 000 | 401 | 165 Kio |
+| `stable` | 100 000 | 100 000 | 504 | 188 Kio |
+| `dynamic` | 100 000 | 100 000 | 504 | 172 Kio |
+| `chaos` | 100 000 | 100 000 | 509 | 166 Kio |
+| `stable_boost` | 100 000 | 100 000 | 504 | 181 Kio |
+| `dynamic_boost` | 100 000 | 100 000 | 503 | 175 Kio |
+| `chaos_boost` | 100 000 | 100 000 | 513 | 172 Kio |
+| `breach` | 100 000 | 100 000 | 400 | 159 Kio |
 | `overclock` | 100 000 | 100 000 | 401 | 154 Kio |
-| `collapse` | 100 000 | 100 000 | 401 | 159 Kio |
+| `collapse` | 100 000 | 100 000 | 400 | 158 Kio |
+| `override` | 100 000 | 100 000 | 400 | 158 Kio |
+| `surge` | 100 000 | 100 000 | 400 | 161 Kio |
 
-Pour chaque livre : recalcul des grilles à partir des événements, recalcul de chaque gain de cluster et de chaque multiplicateur, total égal au `payoutMultiplier` et à la table de poids, gains multiples de 0,1×, tailles de grille par niveau, respect des critères (achat → premier événement `bonusEnter` du niveau acheté, jamais PROTOCOL ZERO).
+Pour chaque livre : recalcul des grilles à partir des événements, recalcul de chaque gain de cluster et de chaque multiplicateur, total égal au `payoutMultiplier` et à la table de poids, gains multiples de 0,1×, tailles de grille par niveau, respect des critères (achat de bonus → premier événement `bonusEnter` du niveau acheté ; tour spécial → DATA CORRUPTION puis SIGNAL OVERRIDE sur le premier révélé ; jamais PROTOCOL ZERO après un achat).
 
 ## 8. Empreintes des fichiers publiés (SHA-256)
 
-* `books_breach.jsonl.zst` : `aae2c0e8bb0c9cd2eae34960548bb555de7244419e372a87cc01aaffde340a5e`
-* `books_chaos.jsonl.zst` : `aaa83aeb0bca7944e8e022190cad85d47e25f82c7adea59a264774f31b4e38a9`
-* `books_chaos_boost.jsonl.zst` : `85228237c8f7263aca3d7a67b2a48fcdaa5dce238c5673bcb60c08e1d0e69dc9`
-* `books_collapse.jsonl.zst` : `e8a3c426c12b175b387e78a8bac2a143a910a149ff64873a7c2a4bab23c17a1f`
-* `books_dynamic.jsonl.zst` : `f77890a43d327aa9285e0a7e84fdfe424e57ef0b186d2dc2fe1de3a5cd1c569c`
-* `books_dynamic_boost.jsonl.zst` : `86ad59401d5d954caba7d6ab78ceeda1a944587ef3e04f524db051bc33c5cdd1`
-* `books_overclock.jsonl.zst` : `1be16902e19a7e3274b43f0d6a71b60c611b7e3fd01cdc51825047678649762d`
-* `books_stable.jsonl.zst` : `f794e7aeda7d694a4fc4eaa44409116587171a6a68c146493e4457e24f1b417d`
-* `books_stable_boost.jsonl.zst` : `524086d0672204d4b96c4ec50bfc45acefcf66f4c76157b4b8bd1c6d5bbd975a`
-* `index.json` : `b1760e52b1fb7fbdeb92e0e6507c37c858027aa9c016fe38e08f1709b605e755`
-* `lookUpTable_breach_0.csv` : `90635122ad14e135d52708d64fec6ae9757e03c68e862b031265e9e383b56084`
-* `lookUpTable_chaos_0.csv` : `14489cd496c395579f0d82e237278f9b94368c5456b6e38aae3c94ae2d35089f`
-* `lookUpTable_chaos_boost_0.csv` : `1c8ff3d53bacb9f279693fd0ddf4087b9af96e2aae415fc9ab10fa509b2d07c9`
-* `lookUpTable_collapse_0.csv` : `da90c2e64c454719d88a30bea9cebb477b6c8262e8f3b3e09fe5ab2ebb5faebb`
-* `lookUpTable_dynamic_0.csv` : `20bee34310c08e160b7354fd37442631a3870014d23d5b3c67f8ef8cd3052d66`
-* `lookUpTable_dynamic_boost_0.csv` : `0994d5a907a06b73fc09961c21a0da3325bf124f616a149b6a4ecfcbd0d6d31d`
-* `lookUpTable_overclock_0.csv` : `7a915d482fddd7ad16c8dac037e609b6c1f97617d78167c897b33b6194c274b2`
-* `lookUpTable_stable_0.csv` : `675c9984a2220d94daa1328c067164e13ee216c5d5c0dcec7d4e21f561cf532b`
-* `lookUpTable_stable_boost_0.csv` : `9f54982e5bc3a8d14bb51e06633233e49d206dcd23f50f18522693c3f691dbeb`
+* `books_breach.jsonl.zst` : `6ea19d7144cca85f5cc7ec006a2357670a8c3699eb67137be8126747d26ed845`
+* `books_chaos.jsonl.zst` : `41ae9bcec0843b8bb9fc3f1f60769d93c3ba948a0499a477e5b4df0c8aea7731`
+* `books_chaos_boost.jsonl.zst` : `3cc5f6b58916ef4e82096d178b22f3d1177c433d09de4c42fa66c6e01126d1a5`
+* `books_collapse.jsonl.zst` : `59bf8f6a1076c2748aaa2c0cfd43d16ba0c074e8ca0e543835171fe0604907d9`
+* `books_dynamic.jsonl.zst` : `06641c1c155ba98c49f95c07c1d1160889266c0044041734c161177dc8589670`
+* `books_dynamic_boost.jsonl.zst` : `d28a5bd7a985fc6c06eda05de686ea98a11ecdb3de528f344efd52b9bd97641e`
+* `books_overclock.jsonl.zst` : `8cd1bec252d7bd44bd8410edb4ae9de2f0eaeb231fcbe58ad045cb69c62b04fc`
+* `books_override.jsonl.zst` : `74e53f67e0627bf1e0a9f99bbfd362d246a3c57adb364dc10dfb0a91b9aea572`
+* `books_stable.jsonl.zst` : `dc196d0be184b4a5494e80155ed668b2685f13811b9b5094468a349e2399d8ed`
+* `books_stable_boost.jsonl.zst` : `0fe83a9588746082bf5ec82c832bc76159e323d11d9282634ced178deff81ed6`
+* `books_surge.jsonl.zst` : `92105e3d8fc190fa39ffef749f3ca25b5356ee5af6e9944992b42b685a68f3c8`
+* `index.json` : `a3e23612d3885aca41a50ff7019ef8b9cc73d8ea0009f82fa58a36ab5e450e49`
+* `lookUpTable_breach_0.csv` : `2a537981ebfcaf8970b8c6c584d6f921bcb42d8d6b6df5cf4486cddfc9a742b2`
+* `lookUpTable_chaos_0.csv` : `a78fdf113b023ba48b32a01937b064886b215433593a0ce1ebf608b5548b3471`
+* `lookUpTable_chaos_boost_0.csv` : `82e3bcecdc7df17ed4eaff498dd99bcc366745d24b310ac75561ca405c96e291`
+* `lookUpTable_collapse_0.csv` : `1203b1d145721877bb55456ebddbb066bac9d337bd36d5ae9467a2c805571647`
+* `lookUpTable_dynamic_0.csv` : `3c9c6f7b7f7365066cd8b09ca08511d11daf6be0fc98b361f9c616ae2cac6588`
+* `lookUpTable_dynamic_boost_0.csv` : `05711452a0f6128aa8f7825901aeadda95b970a04198d01295a0312c7b27e458`
+* `lookUpTable_overclock_0.csv` : `e2ebfd84148dcc7bc9f2b44425a35d3de92344ab24717602270c5e1c1b56448e`
+* `lookUpTable_override_0.csv` : `dce5ac87010ce2127e42f16886ad4165a9a8aa758482620a4121094959727be8`
+* `lookUpTable_stable_0.csv` : `f34da3a98bd1d65c774e8bad6e5b5bea29f8f74d78a6c4a1215c25061a33058f`
+* `lookUpTable_stable_boost_0.csv` : `bd1c20883023ab5bf6b4fc3363bdabb04d6a82cd71f83dad4b760ab4709d873a`
+* `lookUpTable_surge_0.csv` : `73e764b7af98ba2e3c9267259a0a92b1878943d69429d8be4002eceacb5ca99f`
 
 ## 9. Limites et points d'attention
 

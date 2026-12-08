@@ -98,14 +98,10 @@ export function applyEvent(board: Board | null, ev: GameEvent): Board | null {
     case 'reveal':
       return Board.fromTokens(ev.board);
     case 'systemEvent':
-    case 'energyFeature':
     case 'crateOpen':
       if (!board) return board;
       for (const ch of ev.changes ?? []) board.set(ch.pos, parseToken(ch.to));
       if (ev.type === 'systemEvent' && ev.cells && ev.symbol) for (const p of ev.cells) board.set(p, { s: ev.symbol, v: 0 });
-      return board;
-    case 'crateReveal':
-      if (board) for (const p of ev.positions) board.set(p, { s: ev.symbol, v: 0 });
       return board;
     case 'wildExpand':
       if (board) for (const p of ev.cells) board.set(p, { s: 'W', v: 0 });
@@ -142,4 +138,12 @@ const PAYING_ORDER = [...PAYING]; // L1..L5, H1..H5
  */
 export function attractBoard(cols = 7, rows = 7): Board {
   return Board.fromTokens(Array.from({ length: cols }, (_, c) => Array.from({ length: rows }, (_, r) => PAYING_ORDER[(3 * c + 7 * r) % 10])));
+}
+
+/** Sum of the MULTIPLIER CORES on the board: the spin multiplier if the spin wins. */
+export function coreSum(board: Board | null, cap = Infinity): number {
+  if (!board) return 0;
+  let sum = 0;
+  for (const col of board.cells) for (const c of col) if (c.s === 'MC') sum += c.v;
+  return Math.min(sum, cap);
 }

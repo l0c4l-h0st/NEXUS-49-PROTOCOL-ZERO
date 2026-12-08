@@ -157,8 +157,6 @@
   "cols": 7,
   "rows": 7,
   "symbols": [
-   "CR",
-   "EC",
    "H1",
    "H2",
    "H3",
@@ -187,23 +185,6 @@
    2,
    3,
    5
-  ],
-  "energyThresholds": {
-   "3": "SYSTEM_GLITCH",
-   "6": "DRONE_INTERVENTION",
-   "9": "POWER_SURGE"
-  },
-  "glitchWilds": 4,
-  "droneWilds": 2,
-  "surgeMult": 2,
-  "systemEvents": [
-   "DATA_CORRUPTION",
-   "SIGNAL_OVERRIDE"
-  ],
-  "overrideCounts": [
-   1,
-   2,
-   3
   ]
  },
  "triggers": {
@@ -216,7 +197,7 @@
   "breach": {
    "cols": 7,
    "rows": 7,
-   "spins": 10,
+   "spins": 12,
    "maxSpins": 60,
    "cascade": "ladder",
    "ladder": [
@@ -275,12 +256,24 @@
     5
    ],
    "crates": null,
-   "rewrite": null
+   "rewrite": null,
+   "events": {
+    "names": [
+     "DATA_CORRUPTION",
+     "SIGNAL_OVERRIDE"
+    ],
+    "zone": 3,
+    "overrideCounts": [
+     1,
+     2,
+     3
+    ]
+   }
   },
   "overclock": {
    "cols": 8,
    "rows": 8,
-   "spins": 15,
+   "spins": 16,
    "maxSpins": 60,
    "cascade": "persistent",
    "ladder": null,
@@ -335,12 +328,13 @@
     5
    ],
    "crates": null,
-   "rewrite": null
+   "rewrite": null,
+   "events": null
   },
   "collapse": {
    "cols": 9,
    "rows": 9,
-   "spins": 20,
+   "spins": 22,
    "maxSpins": 60,
    "cascade": "none",
    "ladder": null,
@@ -434,7 +428,8 @@
      5
     ]
    },
-   "rewrite": null
+   "rewrite": null,
+   "events": null
   },
   "protocol": {
    "cols": 10,
@@ -534,7 +529,8 @@
      2,
      3
     ]
-   }
+   },
+   "events": null
   }
  },
  "modes": [
@@ -544,16 +540,17 @@
    "profile": "stable",
    "buyLevel": null,
    "boost": false,
-   "rtp": 0.9669899999533408,
+   "featureSpin": null,
+   "rtp": 0.9669899999547308,
    "maxWinX": 100000,
-   "maxWinOneIn": 8456376,
+   "maxWinOneIn": 8559783,
    "triggerOneIn": {
-    "breach": 201,
-    "overclock": 1204,
-    "collapse": 8026,
+    "breach": 268,
+    "overclock": 1607,
+    "collapse": 10712,
     "protocol": 195652
    },
-   "bonusOneIn": 168.3
+   "bonusOneIn": 224.5
   },
   {
    "name": "dynamic",
@@ -561,16 +558,17 @@
    "profile": "dynamic",
    "buyLevel": null,
    "boost": false,
-   "rtp": 0.9669899999616908,
+   "featureSpin": null,
+   "rtp": 0.9669899999624576,
    "maxWinX": 100000,
-   "maxWinOneIn": 6641786,
+   "maxWinOneIn": 7092678,
    "triggerOneIn": {
-    "breach": 271,
-    "overclock": 1626,
-    "collapse": 10834,
+    "breach": 348,
+    "overclock": 2088,
+    "collapse": 13917,
     "protocol": 146341
    },
-   "bonusOneIn": 227.0
+   "bonusOneIn": 291.5
   },
   {
    "name": "chaos",
@@ -578,16 +576,17 @@
    "profile": "chaos",
    "buyLevel": null,
    "boost": false,
-   "rtp": 0.966989999978165,
+   "featureSpin": null,
+   "rtp": 0.9669899999758063,
    "maxWinX": 100000,
-   "maxWinOneIn": 5121951,
+   "maxWinOneIn": 5198020,
    "triggerOneIn": {
-    "breach": 301,
-    "overclock": 1805,
-    "collapse": 12038,
+    "breach": 394,
+    "overclock": 2367,
+    "collapse": 15782,
     "protocol": 98361
    },
-   "bonusOneIn": 251.9
+   "bonusOneIn": 329.9
   },
   {
    "name": "stable_boost",
@@ -595,16 +594,17 @@
    "profile": "stable",
    "buyLevel": null,
    "boost": true,
-   "rtp": 0.9669899999908191,
+   "featureSpin": null,
+   "rtp": 0.9669899999905632,
    "maxWinX": 100000,
-   "maxWinOneIn": 2987764,
+   "maxWinOneIn": 2951649,
    "triggerOneIn": {
-    "breach": 44,
-    "overclock": 262,
-    "collapse": 1743,
+    "breach": 57,
+    "overclock": 341,
+    "collapse": 2274,
     "protocol": 195652
    },
-   "bonusOneIn": 36.6
+   "bonusOneIn": 47.7
   },
   {
    "name": "dynamic_boost",
@@ -612,16 +612,17 @@
    "profile": "dynamic",
    "buyLevel": null,
    "boost": true,
-   "rtp": 0.9669899999885366,
+   "featureSpin": null,
+   "rtp": 0.966989999988286,
    "maxWinX": 100000,
-   "maxWinOneIn": 2432921,
+   "maxWinOneIn": 2466004,
    "triggerOneIn": {
-    "breach": 55,
-    "overclock": 333,
-    "collapse": 2218,
+    "breach": 70,
+    "overclock": 421,
+    "collapse": 2806,
     "protocol": 146341
    },
-   "bonusOneIn": 46.5
+   "bonusOneIn": 58.9
   },
   {
    "name": "chaos_boost",
@@ -629,46 +630,112 @@
    "profile": "chaos",
    "buyLevel": null,
    "boost": true,
-   "rtp": 0.9669899999867541,
+   "featureSpin": null,
+   "rtp": 0.966989999987259,
    "maxWinX": 100000,
-   "maxWinOneIn": 1819127,
+   "maxWinOneIn": 1719425,
    "triggerOneIn": {
-    "breach": 65,
-    "overclock": 390,
-    "collapse": 2603,
+    "breach": 86,
+    "overclock": 516,
+    "collapse": 3440,
     "protocol": 98361
    },
-   "bonusOneIn": 54.6
+   "bonusOneIn": 72.1
   },
   {
    "name": "breach",
-   "cost": 75,
+   "cost": 100.0,
    "profile": "dynamic",
    "buyLevel": "breach",
    "boost": false,
-   "rtp": 0.9669899999991418,
+   "featureSpin": null,
+   "rtp": 0.9669899999993523,
    "maxWinX": 100000,
-   "maxWinOneIn": 77612
+   "maxWinOneIn": 107349
   },
   {
    "name": "overclock",
-   "cost": 261,
+   "cost": 300.0,
    "profile": "dynamic",
    "buyLevel": "overclock",
    "boost": false,
-   "rtp": 0.9669899999999602,
+   "featureSpin": null,
+   "rtp": 0.9669899999999276,
    "maxWinX": 100000,
-   "maxWinOneIn": 52263
+   "maxWinOneIn": 53609
   },
   {
    "name": "collapse",
-   "cost": 780,
+   "cost": 1000.0,
    "profile": "dynamic",
    "buyLevel": "collapse",
    "boost": false,
-   "rtp": 0.9669899999999775,
+   "featureSpin": null,
+   "rtp": 0.9669899999999936,
    "maxWinX": 100000,
-   "maxWinOneIn": 73644
+   "maxWinOneIn": 7170
+  },
+  {
+   "name": "override",
+   "cost": 50.0,
+   "profile": "dynamic",
+   "buyLevel": null,
+   "boost": false,
+   "featureSpin": {
+    "zone": 3,
+    "zoneSymbols": [
+     "H1",
+     "H2",
+     "H3",
+     "H4",
+     "H5",
+     "L1",
+     "L2",
+     "L3",
+     "L4",
+     "L5"
+    ],
+    "cores": 3,
+    "coreValues": [
+     2,
+     3,
+     5,
+     10,
+     25,
+     50,
+     100
+    ]
+   },
+   "rtp": 0.966989999999348,
+   "maxWinX": 100000,
+   "maxWinOneIn": 47270
+  },
+  {
+   "name": "surge",
+   "cost": 500.0,
+   "profile": "dynamic",
+   "buyLevel": null,
+   "boost": false,
+   "featureSpin": {
+    "zone": 3,
+    "zoneSymbols": [
+     "H1",
+     "H2",
+     "H3",
+     "H4",
+     "H5"
+    ],
+    "cores": 5,
+    "coreValues": [
+     10,
+     25,
+     50,
+     100
+    ]
+   },
+   "rtp": 0.966989999999995,
+   "maxWinX": 100000,
+   "maxWinOneIn": 19314
   }
  ]
 }

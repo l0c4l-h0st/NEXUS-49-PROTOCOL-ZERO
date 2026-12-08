@@ -8,13 +8,14 @@
 
 | Domaine | État |
 |---|---|
-| Moteur mathématique | clusters déterministes, cascades, 5 wilds, cœurs d'énergie et de multiplicateur, événements système, 4 niveaux de bonus, caisses chiffrées, plafond de 100 000× sur le tour |
-| Publication | 9 modes générés par le Math SDK officiel (100 000 livres chacun), RTP exact de 96,699 %, tests RGS du SDK 6/6, 900 000 livres rejoués par un vérificateur indépendant |
+| Moteur mathématique | clusters déterministes, cascades, 5 wilds, cœurs multiplicateurs (la signature), jeu de base simplifié ; énergie, événements système et caisses chiffrées dans les 4 niveaux de bonus ; 2 tours spéciaux ; plafond de 100 000× sur le tour |
+| Publication | 11 modes générés par le Math SDK officiel (100 000 livres chacun), RTP exact de 96,699 %, prix d'achat fixes et ronds, tests RGS du SDK 6/6, 1 100 000 livres rejoués par un vérificateur indépendant |
 | Front-end | Svelte 5 + PixiJS 8, client RGS complet (authenticate, play, event, end-round, replay), reprise, juridictions, mode social, devises, anglais et français, accessibilité |
 | Illustrations | pack d'assets intégré : 91 fichiers WebP optimisés (3,3 Mo) dans `frontend/src/assets/art/`, régénérables par `scripts/import_assets.py` (`ASSET_MANIFEST.md` § 15) |
 | Démo locale | build séparé, crédits fictifs, tirages dans des livres réellement publiés, panneau DEV absent de la production |
-| Tests | 46 tests Python, 55 tests Vitest, suite Playwright (démo, production contre un RGS simulé, mobile, 8 tailles d'écran, popout) |
-| Documentation | analyse des docs officielles, game design, spécification mathématique, rapport mathématique généré, architecture, conformité, direction artistique |
+| Tests | 60 tests Python, 73 tests Vitest, 36 tests Playwright (démo, production contre un RGS simulé, mobile, 8 tailles d'écran, popout, accueil, tours spéciaux) |
+| Vitrine | vignette de lobby 3:4, visuel 16:9 et bande-annonce de 22 s dans `marketing/`, régénérables par `frontend/scripts/make_showcase.mjs` et `make_trailer.mjs` |
+| Documentation | analyse des docs officielles, game design, spécification mathématique, rapport mathématique généré, architecture, conformité, direction artistique, étude de marché |
 
 ## 2. Limites connues
 

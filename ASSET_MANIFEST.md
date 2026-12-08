@@ -1047,7 +1047,7 @@ multiplicateurs, mot WILD, tours restants, montants. Les effets respectent les o
 | `info_frame`, `paytable_card` | les règles forment un panneau qui défile et s'adapte à l'écran ; une image de taille fixe ne s'y prête pas (`panel_holo` est utilisé) |
 | `keyboard_focus` | l'anneau de focus reste en CSS : toujours visible, contrasté, à la bonne taille |
 | `icons.svg` | le jeu a déjà ses icônes SVG ; un SVG externe devrait d'abord être nettoyé (scripts, liens) |
-| `logo_simple`, `emblem`, `icon_256`, tuiles et visuels de présentation | ils servent à la plateforme (tuile 3:4, visuel 16:9), pas au jeu ; à déposer dans l'éditeur Studio |
+| `logo_simple`, `emblem`, `icon_256`, tuiles et visuels de présentation | ils servent à la plateforme (tuile 3:4, visuel 16:9), pas au jeu ; à déposer dans l'éditeur Studio. Le pack n'ayant ni tuile ni visuel 16:9, des compositions faites avec ses images sont dans `marketing/` (`frontend/scripts/make_showcase.mjs`) |
 
 ### 15.4 Défauts relevés dans le pack
 

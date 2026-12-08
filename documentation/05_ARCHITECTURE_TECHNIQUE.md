@@ -90,6 +90,19 @@ centre du cluster (`render/outline.ts` → `anchorCell`) puis volent vers le com
 visible (`[data-win-target]`), qui grimpe (`CountUp.svelte`). Le compteur affiche toujours
 la valeur exacte dès que le tour est terminé.
 
+**Signature : le MULTIPLICATEUR DU TOUR.** Après chaque événement, le lecteur recalcule la
+somme des cœurs sur la grille (`coreSum` dans `board.ts`, plafonnée par `GAME.caps.coreMult`)
+et l'expose dans `view.cores`, affichée dans le HUD (`[data-core-target]`). Sur un `spinWin`
+multiplié, `presenter.multiply()` fait pulser les cœurs, envoie des pastilles « ×v » vers le
+compteur, qui rebondit, puis une pastille « ×total » vers le gain. Un test Vitest vérifie que
+chaque tour multiplié passe par cette étape et que le compteur montre bien `coreMult`.
+
+**Accueil et achats.** `Welcome.svelte` s'ouvre au premier chargement (préférence `welcome`
+dans les réglages locaux ; jamais en replay ni pendant une reprise). `FeatureMenu.svelte`
+présente deux groupes, NIVEAUX BONUS et TOURS SPÉCIAUX, dont tous les textes viennent de
+`shared/game-data.json` (`levels`, `modes[].featureSpin`). `ProfilePanel.svelte` met l'accès
+aux fonctions en premier ; la volatilité est dans un `<details>` replié.
+
 ### Rendu (`render/`)
 
 PixiJS 8 (WebGL). Le canevas est transparent ; le décor du niveau est une image CSS

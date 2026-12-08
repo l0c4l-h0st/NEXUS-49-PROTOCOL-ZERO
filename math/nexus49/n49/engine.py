@@ -14,7 +14,6 @@ from .grid import Grid
 from .symbols import (
     CRATE,
     ENERGY_CORE,
-    LOW,
     MULT_CORE,
     PAYING,
     SCATTER,
@@ -162,21 +161,17 @@ class Engine:
             g.set(*p, Cell(SCATTER) if p in sc_pos else draw())
         self.emit("reveal", gameType="basegame", level="base", cols=g.cols, rows=g.rows, board=g.tokens())
         self.landing(g, [p for p in positions if p not in sc_pos], profile, None)
-        self.system_event(g, profile)
-
-        meter = {"value": 0, "surge": 1, "fired": set()}
-
-        def on_energy(gained: int):
-            before = meter["value"]
-            meter["value"] += gained
-            for threshold, feature in sorted(profile.energy_thresholds.items()):
-                if before < threshold <= meter["value"] and threshold not in meter["fired"]:
-                    meter["fired"].add(threshold)
-                    self.energy_feature(g, profile, feature, meter)
+        if mode.override is not None:
+            # feature spin: a DATA CORRUPTION zone, then a SIGNAL OVERRIDE outside it
+            spec = mode.override
+            cells, symbol = self.zone_transform(g, spec["zone_symbols"], 3)
+            if cells:
+                self.emit("systemEvent", name="DATA_CORRUPTION", cells=cells, symbol=symbol)
+            self.signal_override(g, spec["count"], spec["values"] or values["mc"], exclude={tuple(c) for c in cells})
 
         ctx = SpinContext("none")
-        spin_base = self.cascade(g, ctx, profile.refill, values, None, on_energy, base_total=0)
-        spin_win = self.finish_spin(g, spin_base, meter["surge"], ctx_total=0)
+        spin_base = self.cascade(g, ctx, profile.refill, values, None, lambda gained: None, base_total=0)
+        spin_win = self.finish_spin(g, spin_base, 1, ctx_total=0)
         self.total = spin_win
         self.res.base_win = min(spin_win, self.wincap)
         self.check_cap(self.total)
@@ -192,25 +187,29 @@ class Engine:
             )
             self.run_bonus(profile, level_key, purchased=False, bias=force.get("bias", False))
 
-    def system_event(self, g: Grid, profile) -> None:
-        name = profile.system_events.draw(self.rng)
+    def system_event(self, g: Grid, events: dict, mc_values: WeightTable) -> None:
+        """SYSTEM EVENTS of a bonus level (see config.level_events)."""
+        name = events["table"].draw(self.rng)
         if name == "NONE":
             return
         if name == "DATA_CORRUPTION":
-            cells, symbol = self.zone_transform(g, profile.corruption_symbols, 3)
+            cells, symbol = self.zone_transform(g, events["corruption_symbols"], events["zone"])
             if cells:
                 self.emit("systemEvent", name=name, cells=cells, symbol=symbol)
         elif name == "SIGNAL_OVERRIDE":
-            n = profile.override_count.draw(self.rng)
-            free = [p for p in g.positions() if g.get(*p).is_paying]
-            picks = sorted(sample_without_replacement(self.rng, free, n))
-            changes = []
-            for p in picks:
-                cell = self.make(MULT_CORE, profile.values)
-                g.set(*p, cell)
-                changes.append({"pos": list(p), "to": cell.token()})
-            if changes:
-                self.emit("systemEvent", name=name, changes=changes)
+            self.signal_override(g, events["override_count"].draw(self.rng), mc_values)
+
+    def signal_override(self, g: Grid, n: int, mc_values: WeightTable, exclude=frozenset()) -> None:
+        """Up to `n` paying symbols (outside `exclude`) become MULTIPLIER CORES."""
+        free = [p for p in g.positions() if g.get(*p).is_paying and p not in exclude]
+        picks = sorted(sample_without_replacement(self.rng, free, n))
+        changes = []
+        for p in picks:
+            cell = Cell(MULT_CORE, mc_values.draw(self.rng))
+            g.set(*p, cell)
+            changes.append({"pos": list(p), "to": cell.token()})
+        if changes:
+            self.emit("systemEvent", name="SIGNAL_OVERRIDE", changes=changes)
 
     def zone_transform(self, g: Grid, symbol_table: WeightTable, size: int):
         c0 = self.rng.randrange(g.cols - size + 1)
@@ -224,27 +223,6 @@ class Engine:
                     g.set(c, r, Cell(symbol))
                     cells.append([c, r])
         return cells, symbol
-
-    def energy_feature(self, g: Grid, profile, feature: str, meter: dict) -> None:
-        if feature == "SYSTEM_GLITCH":
-            lows = [p for p in g.positions() if g.get(*p).s in LOW]
-            picks = sorted(sample_without_replacement(self.rng, lows, profile.glitch_count))
-            for p in picks:
-                g.set(*p, Cell(WILD_CLASSIC))
-            self.emit("energyFeature", name=feature, meter=meter["value"],
-                      changes=[{"pos": list(p), "to": WILD_CLASSIC} for p in picks])
-        elif feature == "DRONE_INTERVENTION":
-            cands = [p for p in g.positions() if g.get(*p).is_paying]
-            picks = sorted(sample_without_replacement(self.rng, cands, profile.drone_count))
-            changes = []
-            for p in picks:
-                cell = self.make(WILD_MULT, profile.values)
-                g.set(*p, cell)
-                changes.append({"pos": list(p), "to": cell.token()})
-            self.emit("energyFeature", name=feature, meter=meter["value"], changes=changes)
-        elif feature == "POWER_SURGE":
-            meter["surge"] = profile.surge_mult
-            self.emit("energyFeature", name=feature, meter=meter["value"], globalMult=profile.surge_mult)
 
     # ----------------------------------------------------------------- cascades
     def cascade(self, g, ctx, refill, values, bonus, on_energy, base_total) -> int:
@@ -325,18 +303,12 @@ class Engine:
 
     # ----------------------------------------------------------------- landing effects
     def landing(self, g: Grid, positions: list, profile, bonus: BonusState, values=None) -> None:
-        """Effects of symbols that just appeared: crates open, expanding wilds expand."""
+        """Effects of symbols that just appeared: encrypted crates open, expanding wilds expand."""
         crates = [p for p in positions if g.get(*p).s == CRATE]
         if crates:
-            if bonus is not None and bonus.level.crates is not None:
-                for p in sorted(crates):
-                    self.encrypted_crate(g, p, bonus)
-            else:
-                table = self.profile.mystery
-                symbol = table.draw(self.rng)
-                for p in crates:
-                    g.set(*p, Cell(symbol))
-                self.emit("crateReveal", positions=[list(p) for p in sorted(crates)], symbol=symbol)
+            assert bonus is not None and bonus.level.crates is not None, "crates only exist in crate levels"
+            for p in sorted(crates):
+                self.encrypted_crate(g, p, bonus)
         for p in sorted(positions):
             if g.get(*p).s == WILD_EXPAND:
                 cells = []
@@ -445,6 +417,8 @@ class Engine:
         self.register_fixed(g, st)
         self.emit("reveal", gameType="freegame", level=lvl.key, cols=g.cols, rows=g.rows, board=g.tokens())
         self.landing(g, [p for p in free if p not in sc_pos], None, st, values)
+        if lvl.events is not None:
+            self.system_event(g, lvl.events, values["mc"])
         if lvl.rewrite is not None:
             self.reality_rewrite(g, st, values)
 

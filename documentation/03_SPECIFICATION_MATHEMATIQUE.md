@@ -62,7 +62,7 @@ deux groupes du même symbole reliés par un wild forment un seul cluster.
 ## 5. Fin d'un tour de rouleaux
 
 `coreMult = min(Σ MC sur la grille finale, 1000)` (minimum 1, uniquement si le tour a gagné) ;
-`globalMult = min(phase + bonus de caisses, 50)` (SYSTEM COLLAPSE) ou ×2 de POWER SURGE (base) ;
+`globalMult = min(phase + bonus de caisses, 50)` (SYSTEM COLLAPSE), surcharge de REALITY REWRITE (PROTOCOL ZERO), 1 ailleurs (jeu de base compris) ;
 `spinWin = Σ stepWin × coreMult × globalMult`. Le total du tour est plafonné à 100 000× : dès
 qu'une étape ou un tour l'atteint, un événement `wincap` est émis et le tour s'arrête.
 
@@ -82,13 +82,11 @@ Chaque événement porte `index` (rang) et `type`. Montants en centièmes de mis
 | type | Champs | Sens |
 |---|---|---|
 | `reveal` | `gameType` (basegame/freegame), `level`, `cols`, `rows`, `board` | nouvelle grille complète |
-| `crateReveal` | `positions`, `symbol` | caisses du jeu de base révélant un symbole |
-| `systemEvent` | `name`, `cells`+`symbol` ou `changes` | DATA CORRUPTION / SIGNAL OVERRIDE |
-| `energyFeature` | `name`, `meter`, `changes?`, `globalMult?` | SYSTEM GLITCH / DRONE INTERVENTION / POWER SURGE |
+| `systemEvent` | `name`, `cells`+`symbol` ou `changes` | DATA CORRUPTION / SIGNAL OVERRIDE : événements de BREACH et début des tours spéciaux (`override`, `surge`) |
 | `winInfo` | `step`, `cascadeMult`, `wins[]`, `stepWin`, `spinWin`, `totalWin` | gains de l'étape (détail par cluster) |
 | `wildDischarge` | `positions` | wilds fixes déchargés |
 | `tumble` | `removed`, `newSymbols` (par colonne, de haut en bas) | chute et remplissage |
-| `energy` | `collected`, `gained` | cores collectés |
+| `energy` | `collected`, `gained` | cores d'énergie collectés (bonus seulement) |
 | `spinWin` | `baseWin`, `multCores`, `coreMult`, `globalMult`, `spinWin`, `totalWin` | fin d'un tour de rouleaux gagnant |
 | `scatterTrigger` | `count`, `positions`, `level` | déclenchement d'un bonus |
 | `bonusEnter` | `level`, `cols`, `rows`, `spins`, `purchased` | entrée dans un bonus |

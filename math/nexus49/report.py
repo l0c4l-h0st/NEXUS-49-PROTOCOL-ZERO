@@ -19,7 +19,7 @@ from datetime import date
 from fractions import Fraction
 
 from game_config import GAME
-from n49.config import BUY_COSTS, LEVEL_NAMES, WINCAP, WINCAP_X
+from n49.config import LEVEL_NAMES, WINCAP, WINCAP_X
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
@@ -80,7 +80,7 @@ def mode_stats(mode):
     seg = segmented(mode.name)
     lv = levels_reached(mode.name)
     tw = sum(w for _, w, _ in rows)
-    cost = Fraction(mode.cost).limit_denominator() if not mode.buy_level else Fraction(BUY_COSTS[mode.buy_level])
+    cost = Fraction(mode.cost).limit_denominator()
     rtp = Fraction(sum(w * p for _, w, p in rows), tw * 100) / cost
     base_part = sum(w * seg[i][1] for i, w, _ in rows) / tw / cost
     free_part = sum(w * seg[i][2] for i, w, _ in rows) / tw / cost
@@ -146,7 +146,7 @@ def main():
         with open(os.path.join(SIM_DIR, name), "w", encoding="UTF-8") as f:
             json.dump(data, f, indent=2)
 
-    base_modes = [m for m in GAME.modes if not m.buy_level]
+    base_modes = [m for m in GAME.modes if not (m.buy_level or m.feature_spin)]
     worst = lambda key, norm=False: max(  # noqa: E731
         (sdk[m][key] for m in sdk), default=0)
     max_cost = max(m["cost"] for m in index["modes"])
@@ -165,15 +165,18 @@ def main():
     w("* **Génération** : Math SDK officiel Stake Engine (`run.py`), graine reproductible par tour.")
     w("  Chaque mode est découpé en *critères* : jeu de base sans déclenchement (`k0`), 3/4/5/6 scatters forcés (`k3`…`k6`),")
     w("  gain maximal (`wincap`, tables re-pondérées **sans changer les règles ni les valeurs possibles**, livre gardé seulement s'il")
-    w("  atteint le plafond) ; achats : `bonus`, `wincap` et, pour `breach`, `bigwin` (mêmes tables re-pondérées, livre gardé")
-    w("  seulement si le gain est dans [10 000× ; 100 000×[ : sans ce critère, la distribution naturelle de BREACH sautait de")
-    w("  ~10 000× au gain max).")
+    w("  atteint le plafond) ; achats de bonus : `bonus`, `wincap` et, pour `breach`, `bigwin` (mêmes tables re-pondérées, livre")
+    w("  gardé seulement si le gain est dans [10 000× ; 100 000×[ : sans ce critère, la distribution naturelle de BREACH sautait")
+    w("  de ~10 000× au gain max) ; tours spéciaux (`override`, `surge`) : `spin` (tour naturel) et `wincap` (5 scatters,")
+    w("  tables re-pondérées, gardé seulement s'il atteint le plafond).")
     w("* **Pondération** (`balance.py`, remplace l'optimiseur du SDK) : poids d'un livre = P(critère) × 2^60 / N(critère).")
     w("  P(3/4/5 scatters) = probabilités naturelles des tables de scatters × un facteur unique résolu **en fractions exactes**")
     w("  pour un RTP de 96,699 % ; P(6 scatters) naturelle ; P(gain max) = valeur de conception ; pour les modes BOOST, P(6 scatters)")
     w("  est abaissée pour que la probabilité de PROTOCOL ZERO soit identique au mode 1× (BOOST ne l'augmente jamais).")
-    w("  Achats : coût = plus petit entier ≥ gain moyen / 0,96699 garantissant un gain max ≥ 1 / 1 000 000, puis P(gain max) résolue ;")
-    w("  P(`bigwin`) de `breach` = 1 / 40 000 (valeur de conception prolongeant la queue naturelle).")
+    w("  Achats (bonus et tours spéciaux) : **prix rond fixé par conception** ; le contenu du bonus ou du tour est réglé pour que")
+    w("  son gain moyen soit juste sous prix × 96,699 %, puis P(gain max) est résolue en fractions exactes (elle doit rester entre")
+    w("  1 / 10 000 000 et 1 / 5 000, sinon la génération échoue) ; P(`bigwin`) de `breach` = 1 / 40 000 (valeur de conception")
+    w("  prolongeant la queue naturelle).")
     w("* **Contrôles** : RTP recalculé à partir des poids entiers publiés ; statistiques et tests de risque du SDK ;")
     w("  `verify_books.py` rejoue **chaque** livre (recalcul indépendant des grilles et des gains, cohérence table/livres,")
     w("  tailles de grille par niveau, contrats des critères).")
@@ -202,7 +205,8 @@ def main():
         f = stats[m.name]["levels"]
         w(f"| `{m.name}` | " + " | ".join(prob(f[k]["probability"]) for k in ("breach", "overclock", "collapse", "protocol")) + " |")
     w("")
-    w("Les modes d'achat démarrent au niveau acheté (fréquence 1) ; ils ne peuvent jamais atteindre PROTOCOL ZERO.")
+    w("Les achats de bonus démarrent au niveau acheté (fréquence 1). Les tours spéciaux peuvent déclencher BREACH, OVERCLOCK ou")
+    w("SYSTEM COLLAPSE (3 à 5 scatters). Aucun achat ne peut atteindre PROTOCOL ZERO.")
     w("")
     w("## 4. Distribution des gains (probabilité par tour, en × mise de base)")
     w("")
@@ -266,7 +270,7 @@ def main():
         w(f"| {name} | ≤ {lim:g} | {val:g} | {'OK' if val <= lim else 'dépassé'} |")
     w("")
     w(f"Exposition : gain max {WINCAP_X:,}× ⇒ mise de base max {max_bet:,.0f} $ ; coût du mode le plus cher à cette mise : "
-      f"{max_cost * max_bet:,.0f} $ (limite {LIMITS['bet_cost']:,} $). Le SDK indique : « Risk checks: 6 of 6 pass — max base bet $500 ».".replace(",", " "))
+      f"{max_cost * max_bet:,.0f} $ (limite {LIMITS['bet_cost']:,} $).".replace(",", " "))
     w("")
     w("Autres attentes : gain max plus fréquent que 1 / 10 000 000 dans chaque mode ; taux de tours gagnants des modes 1× "
       "bien plus fréquent que 1 / 50 (voir § 2) ; 100 000 simulations par mode.")
@@ -283,7 +287,8 @@ def main():
         w("")
         w("Pour chaque livre : recalcul des grilles à partir des événements, recalcul de chaque gain de cluster et de chaque "
           "multiplicateur, total égal au `payoutMultiplier` et à la table de poids, gains multiples de 0,1×, tailles de grille "
-          "par niveau, respect des critères (achat → premier événement `bonusEnter` du niveau acheté, jamais PROTOCOL ZERO).")
+          "par niveau, respect des critères (achat de bonus → premier événement `bonusEnter` du niveau acheté ; tour spécial → "
+          "DATA CORRUPTION puis SIGNAL OVERRIDE sur le premier révélé ; jamais PROTOCOL ZERO après un achat).")
     else:
         w("*Rapport de vérification absent : exécuter `verify_books.py`.*")
     w("")

@@ -34,7 +34,7 @@ interface Calls {
 async function mockRgs(page: import('@playwright/test').Page, opts: { social?: boolean; round?: string; currency?: string; jurisdiction?: Record<string, unknown>; balance?: bigint; losing?: boolean; levels?: string } = {}) {
   const calls: Calls[] = [];
   let balance = opts.balance ?? 100_000_000n; // 100.00
-  const fx = opts.losing ? LOSING_ROUND : rounds[opts.round ?? 'base_features'];
+  const fx = opts.losing ? LOSING_ROUND : rounds[opts.round ?? 'base_cores'];
   const levels =
     opts.levels ?? '"minBet":100000,"maxBet":100000000,"stepBet":100000,"defaultBetLevel":1000000,"betLevels":[100000,200000,500000,1000000,2000000,5000000]';
   let payout = 0n;
@@ -77,11 +77,12 @@ async function mockRgs(page: import('@playwright/test').Page, opts: { social?: b
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('nexus49.settings.v1', JSON.stringify({ turbo: 2, sound: false })));
+  await page.addInitScript(() => localStorage.setItem('nexus49.settings.v1', JSON.stringify({ turbo: 2, sound: false, welcome: false })));
 });
 
 test('production build: full round against an RGS, win credited by end-round only', async ({ page }) => {
-  const rgs = await mockRgs(page);
+  // a round with a bonus: progress is saved with /bet/event at every free spin
+  const rgs = await mockRgs(page, { round: 'level_up' });
   const errors: string[] = [];
   const consoleMessages: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -106,7 +107,7 @@ test('production build: full round against an RGS, win credited by end-round onl
   for (const e of events) expect(e).toMatch(/^\d+$/);
   const final = Number(rgs.expectedFinal()) / 1e6;
   await expect(page.getByTestId('balance')).toHaveText(`$${final.toLocaleString('en-US', { minimumFractionDigits: 2 })}`);
-  expect(amountOf((await page.getByTestId('win').textContent())!)).toBeCloseTo(rounds.base_features.payout / 100, 2);
+  expect(amountOf((await page.getByTestId('win').textContent())!)).toBeCloseTo(rounds.level_up.payout / 100, 2);
   expect(errors).toEqual([]);
   // reviewers: nothing about the game in the console (no logs, warnings or banners)
   expect(consoleMessages).toEqual([]);
@@ -148,7 +149,7 @@ test('production build: session timer, net position and RTP when the jurisdictio
   await expect(info).toContainText('NET +$0.00');
   await expect(info).toContainText('RTP 96.70%');
   await playRound(page);
-  const win = rounds.base_features.payout / 100 - 1;
+  const win = rounds.base_cores.payout / 100 - 1;
   await expect(info).toContainText(`NET ${win >= 0 ? '+' : '−'}$${Math.abs(win).toLocaleString('en-US', { minimumFractionDigits: 2 })}`);
 });
 
@@ -190,7 +191,7 @@ test('production build: the space bar starts a round', async ({ page }) => {
 
 test('production build: replay through the RGS, without any wallet call', async ({ page }) => {
   const calls: string[] = [];
-  const fx = rounds.base_features;
+  const fx = rounds.base_cores;
   await page.route(`${RGS}/**`, async (route) => {
     const url = new URL(route.request().url());
     calls.push(`${route.request().method()} ${url.pathname}`);
@@ -198,14 +199,14 @@ test('production build: replay through the RGS, without any wallet call', async 
       return route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify({ payoutMultiplier: fx.payout / 100, costMultiplier: 75, state: fx.events }),
+        body: JSON.stringify({ payoutMultiplier: fx.payout / 100, costMultiplier: BREACH_COST, state: fx.events }),
       });
     }
     return route.fulfill({ status: 404, body: '' });
   });
   await page.goto(`${PROD}?replay=true&game=game-uuid&version=3&mode=BREACH&event=1234&rgs_url=rgs.e2e.test&currency=EUR&amount=2000000`);
   await expect(page.getByTestId('replay-play')).toBeVisible();
-  await expect(page.locator('body')).toContainText('€150.00'); // real cost: 75 x 2.00
+  await expect(page.locator('body')).toContainText(`€${(BREACH_COST * 2).toLocaleString('en-US', { minimumFractionDigits: 2 })}`); // real cost: cost x 2.00
   await page.getByTestId('replay-play').click();
   await expect(page.getByTestId('replay-again')).toBeVisible({ timeout: 120_000 });
   await expect(page.getByTestId('replay-win')).toHaveText(`€${((fx.payout / 100) * 2).toLocaleString('en-US', { minimumFractionDigits: 2 })}`);

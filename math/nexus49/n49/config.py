@@ -27,10 +27,12 @@ BUYABLE_LEVELS = ("breach", "overclock", "collapse")  # PROTOCOL ZERO is never p
 SCATTER_TOTAL = 10_000_000
 BIAS_STRENGTH = 2.5  # max-win book generation only (see make_bias)
 
-# Feature costs (x base bet): balanced from the published books by
-# nexus49/balance.py (cost = mean payout / target RTP, rounded up); run.py warns
-# when these values differ from the balanced ones.
-BUY_COSTS = {"breach": 75.0, "overclock": 261.0, "collapse": 780.0}
+# Prices (x base bet) of the purchasable modes: round numbers chosen by design.
+# The bonus content is tuned so that its mean payout sits just below
+# price x target RTP; balance.py then solves the max-win probability so that the
+# RTP is exactly on target (and fails if the content pays too much).
+BUY_COSTS = {"breach": 100.0, "overclock": 300.0, "collapse": 1000.0}
+SPIN_COSTS = {"override": 50.0, "surge": 500.0}
 
 
 def W(**weights) -> WeightTable:
@@ -39,6 +41,15 @@ def W(**weights) -> WeightTable:
 
 def V(mapping: dict) -> WeightTable:
     return WeightTable(mapping)
+
+
+# Feature spins: the reveal always gets a DATA CORRUPTION (a 3x3 zone becomes one
+# symbol drawn from `zone_symbols`), then a SIGNAL OVERRIDE of `count` MULTIPLIER
+# CORES outside that zone, valued from `values` (None: the profile's own table).
+OVERRIDE_SPINS = {
+    "override": {"zone_symbols": None, "count": 3, "values": None},
+    "surge": {"zone_symbols": None, "count": 5, "values": V({10: 64, 25: 26, 50: 6, 100: 4})},
+}
 
 
 def scatter_table(p3: int, p4: int, p5: int, p6: int, p2: int = 600_000, p1: int = 2_400_000) -> WeightTable:
@@ -73,6 +84,8 @@ class Level:
     phases: tuple = ()
     crates: Optional[dict] = None
     rewrite: Optional[dict] = None
+    # SYSTEM EVENTS on the free spin reveal (DATA CORRUPTION / SIGNAL OVERRIDE)
+    events: Optional[dict] = None
     max_spins: int = 60
     # Tables used only to generate max-win books (criteria "wincap"): they are
     # re-weighted copies of the tables above with exactly the same possible
@@ -85,6 +98,10 @@ class Level:
 
 @dataclass
 class Profile:
+    """Base game of a volatility profile: clusters, wilds and multipliers only.
+
+    Energy, system events and crates belong to the bonus levels."""
+
     key: str
     cols: int
     rows: int
@@ -92,14 +109,6 @@ class Profile:
     refill: WeightTable
     scatter_table: WeightTable
     values: dict
-    mystery: WeightTable
-    system_events: WeightTable
-    corruption_symbols: WeightTable
-    override_count: WeightTable
-    energy_thresholds: dict
-    glitch_count: int
-    drone_count: int
-    surge_mult: int
     levels: dict = field(default_factory=dict)
 
 
@@ -111,6 +120,13 @@ class Mode:
     buy_level: Optional[str] = None
     scatter_table: Optional[WeightTable] = None
     boost: bool = False
+    # Feature spin: one base game spin whose reveal always gets a SIGNAL OVERRIDE
+    # of `count` MULTIPLIER CORES drawn from `values` (or the profile's table).
+    override: Optional[dict] = None
+
+    @property
+    def feature_spin(self) -> bool:
+        return self.override is not None
 
 
 @dataclass
@@ -189,9 +205,19 @@ def make_bias(level, strength: float = 1.0) -> None:
         level.crates["bias_mult"] = tilt(level.crates["mult"], {2: 3 * s, 3: 8 * s})
 
 
+def level_events(table: WeightTable) -> dict:
+    """SYSTEM EVENTS of a bonus level, drawn on every free spin reveal."""
+    return {
+        "table": table,
+        "corruption_symbols": SYMBOL_PICK,  # DATA CORRUPTION: 3x3 zone becomes one symbol
+        "override_count": V({1: 60, 2: 30, 3: 10}),  # SIGNAL OVERRIDE: cores created
+        "zone": 3,
+    }
+
+
 def make_levels(intensity: int) -> dict:
     breach = Level(
-        key="breach", cols=7, rows=7, spins=10,
+        key="breach", cols=7, rows=7, spins=12,
         fill=W(**BONUS_LOWS, **HIGHS, W=30, SW=16, EC=28, MC=14),
         refill=W(**BONUS_LOWS, **HIGHS, W=26, SW=10, EC=28, MC=10),
         scatter_table=V({0: 9_280, 1: 0, 2: 600, 3: 120}),
@@ -200,9 +226,10 @@ def make_levels(intensity: int) -> dict:
         cascade="ladder", ladder=(1, 2, 3, 5, 10, 25),
         level_up_on=3, next_level="overclock",
         max_sticky=8, energy_every=4, energy_reward=("spins", 1),
+        events=level_events(V({"NONE": 950, "DATA_CORRUPTION": 25, "SIGNAL_OVERRIDE": 25})),
     )
     overclock = Level(
-        key="overclock", cols=8, rows=8, spins=15,
+        key="overclock", cols=8, rows=8, spins=16,
         fill=W(**LOWS, **HIGHS, W=18, MW=5, EW=4, EC=28, MC=7),
         refill=W(**LOWS, **HIGHS, W=18, MW=4, EW=3, EC=28, MC=5),
         scatter_table=V({0: 9_300, 2: 600, 3: 100}),
@@ -214,9 +241,9 @@ def make_levels(intensity: int) -> dict:
     )
     breach.level_up_spins = 0
     collapse = Level(
-        key="collapse", cols=9, rows=9, spins=20,
-        fill=W(**COLLAPSE_LOWS, **HIGHS, W=18, SW=6, MW=5, EC=24, MC=10, CR=5),
-        refill=W(**COLLAPSE_LOWS, **HIGHS, W=18, SW=4, MW=4, EC=24, MC=8, CR=3),
+        key="collapse", cols=9, rows=9, spins=22,
+        fill=W(**COLLAPSE_LOWS, **HIGHS, W=18, SW=6, MW=5, EC=24, MC=11, CR=5),
+        refill=W(**COLLAPSE_LOWS, **HIGHS, W=18, SW=4, MW=4, EC=24, MC=9, CR=3),
         scatter_table=V({0: 9_400, 2: 500, 3: 100}),
         values=bonus_values(intensity, sticky_turns=3),
         retrigger={2: 2, 3: 4},
@@ -268,19 +295,17 @@ def make_levels(intensity: int) -> dict:
     return levels
 
 
-def make_profile(key: str, intensity: int, fill_w: int, mc_w: int, sc: WeightTable, events: dict) -> Profile:
+def make_profile(key: str, intensity: int, fill_w: int, mc_w: int, sc: WeightTable) -> Profile:
+    """Base game: paying symbols, wilds, MULTIPLIER WILDS and MULTIPLIER CORES.
+
+    MULTIPLIER CORES are the signature of the game: they land on about 4 base
+    spins in 10 and multiply the whole spin win when it pays."""
     return Profile(
         key=key, cols=7, rows=7,
-        fill=W(**LOWS, **HIGHS, W=fill_w, MW=8, EC=25, MC=mc_w, CR=6),
-        refill=W(**LOWS, **HIGHS, W=fill_w, MW=6, EC=25, MC=max(1, mc_w - 2), CR=4),
+        fill=W(**LOWS, **HIGHS, W=fill_w, MW=8, MC=mc_w),
+        refill=W(**LOWS, **HIGHS, W=fill_w, MW=6, MC=max(1, mc_w - 2)),
         scatter_table=sc,
         values=base_values(intensity),
-        mystery=SYMBOL_PICK,
-        system_events=V(events),
-        corruption_symbols=SYMBOL_PICK,
-        override_count=V({1: 60, 2: 30, 3: 10}),
-        energy_thresholds={3: "SYSTEM_GLITCH", 6: "DRONE_INTERVENTION", 9: "POWER_SURGE"},
-        glitch_count=4, drone_count=2, surge_mult=2,
         levels=make_levels(intensity),
     )
 
@@ -292,16 +317,27 @@ def boosted(sc: WeightTable, factor: float) -> WeightTable:
     return scatter_table(round(w[3] * factor), round(w[4] * factor), round(w[5] * factor), w[6], p2=w[2], p1=w[1])
 
 
+def without_protocol(sc: WeightTable) -> WeightTable:
+    """Scatter table of a feature spin: 6 scatters (PROTOCOL ZERO) cannot occur;
+    its weight goes to 0 scatters. 3, 4 and 5 scatters keep their natural odds."""
+    w = sc.as_dict()
+    out = {k: v for k, v in w.items() if k != 6}
+    out[0] += w.get(6, 0)
+    return WeightTable(out)
+
+
 def build_game() -> Game:
     # Derived with n49/calibrate.py (solve()): target 96.8% before final weighting.
     stable_sc = scatter_table(p3=52_710, p4=8_785, p5=1_318, p6=50)
     dynamic_sc = scatter_table(p3=39_142, p4=6_524, p5=979, p6=67)
     chaos_sc = scatter_table(p3=36_006, p4=6_001, p5=900, p6=100)
-    events = {"NONE": 960, "DATA_CORRUPTION": 25, "SIGNAL_OVERRIDE": 15}
+    spins = {k: dict(v) for k, v in OVERRIDE_SPINS.items()}
+    spins["override"]["zone_symbols"] = SYMBOL_PICK
+    spins["surge"]["zone_symbols"] = HIGH_PICK
     profiles = {
-        "stable": make_profile("stable", 1, 26, 9, stable_sc, events),
-        "dynamic": make_profile("dynamic", 2, 22, 8, dynamic_sc, events),
-        "chaos": make_profile("chaos", 3, 12, 5, chaos_sc, events),
+        "stable": make_profile("stable", 1, 26, 16, stable_sc),
+        "dynamic": make_profile("dynamic", 2, 22, 13, dynamic_sc),
+        "chaos": make_profile("chaos", 3, 12, 9, chaos_sc),
     }
     modes = [
         Mode("stable", 1.0, "stable"),
@@ -310,11 +346,20 @@ def build_game() -> Game:
         Mode("stable_boost", 3.0, "stable", scatter_table=boosted(stable_sc, 4.43), boost=True),
         Mode("dynamic_boost", 3.0, "dynamic", scatter_table=boosted(dynamic_sc, 4.74), boost=True),
         Mode("chaos_boost", 3.0, "chaos", scatter_table=boosted(chaos_sc, 4.36), boost=True),
-        # Feature modes: cost = mean simulated payout / target RTP, rounded (see tools/balance.py).
+        # Purchased bonuses: fixed round prices; the bonus content is tuned so that
+        # the RTP lands on target (balance.py solves the max-win probability).
         Mode("breach", BUY_COSTS["breach"], "dynamic", buy_level="breach"),
         Mode("overclock", BUY_COSTS["overclock"], "dynamic", buy_level="overclock"),
         Mode("collapse", BUY_COSTS["collapse"], "dynamic", buy_level="collapse"),
+        # Feature spins: one base spin with a guaranteed SIGNAL OVERRIDE. Bonuses can
+        # trigger naturally (3-5 scatters), PROTOCOL ZERO never.
+        Mode("override", SPIN_COSTS["override"], "dynamic", scatter_table=without_protocol(dynamic_sc),
+             override=spins["override"]),
+        Mode("surge", SPIN_COSTS["surge"], "dynamic", scatter_table=without_protocol(dynamic_sc),
+             override=spins["surge"]),
     ]
     for m in modes:
         assert m.buy_level in (None,) + BUYABLE_LEVELS, "PROTOCOL ZERO must never be purchasable"
+        if m.feature_spin:
+            assert m.scatter_table.prob(6) == 0, "a feature spin must never reach PROTOCOL ZERO"
     return Game(profiles=profiles, modes=modes, trigger_levels=TRIGGER_LEVELS)

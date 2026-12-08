@@ -7,7 +7,7 @@ from fractions import Fraction
 
 import pytest
 
-from n49.config import BUY_COSTS, WINCAP
+from n49.config import BUY_COSTS, SPIN_COSTS, WINCAP
 
 GAME_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "nexus49"))
 PUBLISH = os.path.join(GAME_DIR, "library", "publish_files")
@@ -57,7 +57,7 @@ def test_lookup_table(mode):
 
 def test_feature_costs_match_config():
     costs = {m["name"]: m["cost"] for m in index()}
-    for name, cost in BUY_COSTS.items():
+    for name, cost in {**BUY_COSTS, **SPIN_COSTS}.items():
         assert costs[name] == cost
 
 
@@ -66,5 +66,5 @@ def test_boost_never_increases_protocol_zero():
         s = json.load(f)
     for profile in ("stable", "dynamic", "chaos"):
         assert s[f"{profile}_boost"]["protocol_probability"] <= s[profile]["protocol_probability"]
-    for feature in BUY_COSTS:
+    for feature in [*BUY_COSTS, *SPIN_COSTS]:
         assert s[feature]["protocol_probability"] == 0

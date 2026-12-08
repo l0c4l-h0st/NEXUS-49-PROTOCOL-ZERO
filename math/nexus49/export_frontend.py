@@ -64,6 +64,7 @@ def level_data(lvl) -> dict:
         "mwValues": support(lvl.values["mw"]),
         "crates": None,
         "rewrite": None,
+        "events": None,
     }
     if lvl.crates:
         d["crates"] = {
@@ -72,6 +73,12 @@ def level_data(lvl) -> dict:
             "multValues": support(lvl.crates["mult"]),
             "spinValues": support(lvl.crates["spins"]),
             "wildCounts": support(lvl.crates["wilds"]),
+        }
+    if lvl.events:
+        d["events"] = {
+            "names": [e for e in support(lvl.events["table"]) if e != "NONE"],
+            "zone": lvl.events["zone"],
+            "overrideCounts": support(lvl.events["override_count"]),
         }
     if lvl.rewrite:
         d["rewrite"] = {
@@ -94,11 +101,21 @@ def game_data(balance: dict) -> dict:
             "profile": m.profile,
             "buyLevel": m.buy_level,
             "boost": m.boost,
+            "featureSpin": None,
             "rtp": b.get("rtp"),
             "maxWinX": WINCAP_X,
             "maxWinOneIn": b.get("maxwin_one_in"),
         }
-        if not m.buy_level and crit:
+        if m.feature_spin:
+            o = m.override
+            values = o["values"] or GAME.profiles[m.profile].values["mc"]
+            entry["featureSpin"] = {
+                "zone": 3,
+                "zoneSymbols": support(o["zone_symbols"]),
+                "cores": o["count"],
+                "coreValues": support(values),
+            }
+        if not m.buy_level and crit and "k3" in crit:
             p6 = crit["k6"]["probability"] + crit["wincap"]["probability"]
             p = {
                 "breach": crit["k3"]["probability"],
@@ -128,12 +145,6 @@ def game_data(balance: dict) -> dict:
             "symbols": support(prof.fill) + ["SC"],
             "mcValues": support(prof.values["mc"]),
             "mwValues": support(prof.values["mw"]),
-            "energyThresholds": {str(k): v for k, v in prof.energy_thresholds.items()},
-            "glitchWilds": prof.glitch_count,
-            "droneWilds": prof.drone_count,
-            "surgeMult": prof.surge_mult,
-            "systemEvents": [e for e in support(prof.system_events) if e != "NONE"],
-            "overrideCounts": support(prof.override_count),
         },
         "triggers": {str(k): v for k, v in GAME.trigger_levels.items()},
         "levels": {k: level_data(v) for k, v in prof.levels.items()},
@@ -233,7 +244,7 @@ def main():
     rng = random.Random("nexus49-demo-packs-v1")
     for m in GAME.modes:
         m.cost = cost_of[m.name]
-        n = args.feature_draws if m.buy_level else args.draws
+        n = args.feature_draws if m.buy_level else args.draws  # feature spins are quick: full sample
         info = export_pack(m, n, args.showcase, out_dir, rng)
         print(f"[pack] {m.name:14s} {info}")
 

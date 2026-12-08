@@ -8,6 +8,7 @@ function recorder() {
   const bigWins: number[] = [];
   const banners: { title: string; detail?: string }[] = [];
   const reveals: boolean[] = [];
+  const multiplies: number[] = [];
   const p: Presenter = {
     setBoard() {},
     async reveal(_b, _l, anticipate) {
@@ -28,9 +29,12 @@ function recorder() {
     async bigWin(amount) {
       bigWins.push(amount);
     },
+    async multiply(_cores, coreMult, globalMult) {
+      multiplies.push(coreMult * globalMult);
+    },
     sfx() {},
   };
-  return { p, cards, bigWins, banners, reveals };
+  return { p, cards, bigWins, banners, reveals, multiplies };
 }
 
 const t = (key: string, vars: Record<string, string | number> = {}) => `${key}${JSON.stringify(vars)}`;
@@ -67,5 +71,23 @@ describe('round player presentation', () => {
         expect(b.detail, b.title).toBeTruthy();
       }
     }
+  });
+
+  it('every multiplied spin runs the multiply step, with the meter showing the cores', async () => {
+    const all = fixtures as unknown as Record<string, { events: GameEvent[] }>;
+    let expected = 0;
+    let seen = 0;
+    for (const fx of Object.values(all)) {
+      const r = recorder();
+      const player = new RoundPlayer(r.p);
+      r.p.multiply = async (_cores, coreMult) => {
+        seen++;
+        if (coreMult > 1) expect(player.view.cores).toBe(coreMult);
+      };
+      await player.play(fx.events, { t });
+      expected += fx.events.filter((e) => e.type === 'spinWin' && e.spinWin > 0 && e.coreMult * e.globalMult > 1).length;
+    }
+    expect(seen).toBe(expected);
+    expect(seen).toBeGreaterThan(0);
   });
 });

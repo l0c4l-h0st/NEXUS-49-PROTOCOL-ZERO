@@ -32,15 +32,12 @@ def apply_event(board, ev: dict):
     t = ev["type"]
     if t == "reveal":
         return Grid.from_tokens(ev["board"])
-    if t in ("systemEvent", "energyFeature", "crateOpen"):
+    if t in ("systemEvent", "crateOpen"):
         for ch in ev.get("changes", []):
             board.set(*ch["pos"], parse_token(ch["to"]))
         if "cells" in ev and "symbol" in ev:
             for p in ev["cells"]:
                 board.set(*p, Cell(ev["symbol"]))
-    elif t == "crateReveal":
-        for p in ev["positions"]:
-            board.set(*p, Cell(ev["symbol"]))
     elif t == "wildExpand":
         for p in ev["cells"]:
             board.set(*p, Cell(WILD_CLASSIC))
@@ -88,7 +85,7 @@ def verify_events(events: list, wincap: int, payout: int = None) -> dict:
             spin_base = 0
             spin_open = True
             summary["spins"] += 1
-        elif t in ("systemEvent", "energyFeature", "crateOpen", "crateReveal", "wildExpand", "rewrite"):
+        elif t in ("systemEvent", "crateOpen", "wildExpand", "rewrite"):
             board = apply_event(board, ev)
         elif t == "winInfo":
             clusters = winning_clusters(board, spent)

@@ -25,15 +25,8 @@ interface E<T extends string> {
 
 export type GameEvent =
   | (E<'reveal'> & { gameType: 'basegame' | 'freegame'; level: LevelKey; cols: number; rows: number; board: string[][] })
-  | (E<'crateReveal'> & { positions: Pos[]; symbol: string })
   | (E<'wildExpand'> & { origin: Pos; cells: Pos[] })
   | (E<'systemEvent'> & { name: 'DATA_CORRUPTION' | 'SIGNAL_OVERRIDE'; cells?: Pos[]; symbol?: string; changes?: Change[] })
-  | (E<'energyFeature'> & {
-      name: 'SYSTEM_GLITCH' | 'DRONE_INTERVENTION' | 'POWER_SURGE';
-      meter: number;
-      changes?: Change[];
-      globalMult?: number;
-    })
   | (E<'winInfo'> & { step: number; cascadeMult: number; wins: ClusterWin[]; stepWin: number; spinWin: number })
   | (E<'wildDischarge'> & { positions: Pos[] })
   | (E<'tumble'> & { removed: Pos[]; newSymbols: string[][] })
