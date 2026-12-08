@@ -9,6 +9,7 @@
   const energyShown = $derived(lvl ? v.energy % lvl.energyEvery : Math.min(v.energy, energyMax));
   const ladder = $derived(lvl?.cascade === 'ladder' ? lvl.ladder ?? [] : []);
   const path = ['breach', 'overclock', 'collapse', 'protocol'] as const;
+  const energyPct = $derived(energyMax > 0 ? Math.min(100, (energyShown / energyMax) * 100) : 0);
 </script>
 
 <div class="hud" aria-label="Round status">
@@ -23,11 +24,11 @@
       <div class="value">{LEVEL_TITLES[v.level]}</div>
       {#if v.phaseName}<div class="phase">{v.phaseName}</div>{/if}
     </div>
-    <div class="block">
+    <div class="block counter lvl-{v.level}">
       <div class="label">{game.t('label.spins')}</div>
       <div class="value">{v.spin} / {v.spinsTotal}</div>
     </div>
-    <div class="block">
+    <div class="block mult" class:badge={lvl?.cascade !== 'ladder'}>
       <div class="label">{game.t('label.mult')}</div>
       {#if lvl?.cascade === 'ladder'}
         <div class="ladder">
@@ -45,10 +46,17 @@
 
   <div class="block">
     <div class="label">{game.t('label.energy')}</div>
-    <div class="meter" role="meter" aria-valuemin="0" aria-valuemax={energyMax} aria-valuenow={energyShown}>
-      {#each Array(energyMax) as _, i}
-        <span class:on={i < energyShown}></span>
-      {/each}
+    <div
+      class="meter"
+      class:full={energyMax > 0 && energyShown >= energyMax}
+      role="meter"
+      aria-valuemin="0"
+      aria-valuemax={energyMax}
+      aria-valuenow={energyShown}
+      style="--fill: {energyPct}%"
+    >
+      <span class="fill"></span>
+      <span class="count">{energyShown}/{energyMax}</span>
     </div>
   </div>
 
@@ -64,10 +72,38 @@
 <style>
   .hud { display: flex; flex-direction: column; gap: 8px; }
   .block {
-    background: rgba(13, 20, 36, 0.85);
-    border: 1px solid #1a2744;
-    border-radius: 8px;
+    background: rgba(6, 10, 20, 0.6);
+    border: 1px solid transparent;
+    border-image: url('../assets/art/ui/panel_holo.webp') 24 fill / 10px stretch;
     padding: 8px 10px;
+  }
+  /* free spins counter plate, one per level */
+  .block.counter {
+    border-image: none;
+    background: url('../assets/art/ui/freespins_counter_base.webp') center / 100% 100% no-repeat;
+    aspect-ratio: 12 / 5;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 0 10% 0 25%;
+  }
+  .counter.lvl-breach { background-image: url('../assets/art/ui/freespins_counter_breach.webp'); }
+  .counter.lvl-overclock { background-image: url('../assets/art/ui/freespins_counter_overclock.webp'); }
+  .counter.lvl-collapse { background-image: url('../assets/art/ui/freespins_counter_collapse.webp'); }
+  .counter.lvl-protocol { background-image: url('../assets/art/ui/freespins_counter_protocol.webp'); }
+  /* multiplier badge */
+  .block.mult.badge { position: relative; padding-right: 64px; min-height: 64px; }
+  .mult.badge::after {
+    content: '';
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    width: 52px;
+    height: 52px;
+    transform: translateY(-50%);
+    background: url('../assets/art/ui/multiplier_badge.webp') center / contain no-repeat;
+    opacity: 0.9;
+    pointer-events: none;
   }
   .win { color: var(--lime); font-size: 1.15rem; }
   .big { font-size: 1.6rem; color: var(--accent); }
@@ -75,9 +111,27 @@
   .ladder { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
   .ladder span { padding: 2px 6px; border: 1px solid #24365c; border-radius: 4px; font-size: 0.8rem; color: var(--muted); }
   .ladder span.on { border-color: var(--accent); color: var(--white); box-shadow: 0 0 8px var(--accent); }
-  .meter { display: flex; gap: 3px; margin-top: 6px; }
-  .meter span { flex: 1; height: 10px; background: #1a2440; border-radius: 2px; }
-  .meter span.on { background: var(--orange); box-shadow: 0 0 6px var(--orange); }
+  /* energy gauge: illustrated frame, the fill is revealed in proportion */
+  .meter {
+    position: relative;
+    margin-top: 6px;
+    aspect-ratio: 6 / 1;
+    background: url('../assets/art/ui/energy_meter_frame.webp') center / 100% 100% no-repeat;
+  }
+  .meter .fill {
+    position: absolute;
+    inset: 0;
+    background: url('../assets/art/ui/energy_meter_fill.webp') center / 100% 100% no-repeat;
+    clip-path: inset(0 calc(100% - var(--fill)) 0 0);
+  }
+  .meter.full .fill { background-image: url('../assets/art/ui/energy_meter_full.webp'); clip-path: none; }
+  .meter .count {
+    position: absolute;
+    right: 4px;
+    bottom: -14px;
+    font-size: 0.6rem;
+    color: var(--muted);
+  }
   .path { display: flex; flex-direction: column; gap: 4px; }
   .node { font-family: var(--font-display); font-size: 0.62rem; letter-spacing: 0.12em; color: #3b4a6b; padding: 3px 6px; border-left: 2px solid #25324f; }
   .node.reached { color: var(--white); border-color: var(--accent); }
@@ -86,11 +140,15 @@
     .hud { flex-direction: row; flex-wrap: wrap; }
     .block { flex: 1 1 120px; padding: 4px 8px; }
     .block.round-win, .path { display: none; } /* the round win is shown in the controls */
+    .block.mult.badge { min-height: 0; padding-right: 44px; }
+    .mult.badge::after { width: 34px; height: 34px; }
   }
   @media (orientation: landscape) and (max-width: 900px), (orientation: landscape) and (max-height: 520px) {
     .hud { gap: 4px; }
     .block { padding: 4px 6px; }
     .block.round-win, .path { display: none; }
     .big { font-size: 1.1rem; }
+    .block.mult.badge { min-height: 0; padding-right: 40px; }
+    .mult.badge::after { width: 32px; height: 32px; }
   }
 </style>

@@ -13,6 +13,7 @@
   import { ui } from './lib/ui.svelte';
   import { GAME } from './lib/gameData';
   import { THEMES, CSS } from './render/palette';
+  import { ART_LEVELS, artUrl, backgroundUrl } from './render/art';
   import TopBar from './components/TopBar.svelte';
   import Hud from './components/Hud.svelte';
   import Controls from './components/Controls.svelte';
@@ -112,6 +113,31 @@
   }
 
   const theme = $derived(THEMES[ui.level] ?? THEMES.base);
+
+  // Illustrated background: one image per level and orientation (SYSTEM COLLAPSE: one per phase).
+  const portraitQuery = typeof matchMedia === 'function' ? matchMedia('(orientation: portrait)') : null;
+  let portrait = $state(portraitQuery?.matches ?? false);
+  $effect(() => {
+    if (!portraitQuery) return;
+    const on = (e: MediaQueryListEvent) => (portrait = e.matches);
+    portraitQuery.addEventListener('change', on);
+    return () => portraitQuery.removeEventListener('change', on);
+  });
+  const bg = $derived(backgroundUrl(ui.level, portrait, game?.player.view.phase ?? 1));
+  const loadingArt = $derived(artUrl(portrait ? 'branding/loading_9x19.webp' : 'branding/loading_16x9.webp'));
+  // warm the cache with the bonus backgrounds of this orientation once the game is up
+  // (PROTOCOL ZERO is too rare to make every player download it: it loads when reached,
+  // behind the level-change flash). The board animates every frame, so the idle
+  // callback needs a timeout or it may never run.
+  $effect(() => {
+    if (!game || game.phase === 'loading') return;
+    const o = portrait;
+    const levels = ART_LEVELS.filter((l) => l !== 'protocol');
+    const urls = [...levels.map((l) => backgroundUrl(l, o)), backgroundUrl('collapse', o, 2), backgroundUrl('collapse', o, 3)];
+    const idle = (cb: () => void) =>
+      'requestIdleCallback' in window ? requestIdleCallback(cb, { timeout: 3000 }) : setTimeout(cb, 1500);
+    idle(() => urls.forEach((u) => u && (new Image().src = u)));
+  });
 </script>
 
 <svelte:window onkeydown={onKey} onpointerdown={unlockAudio} />
@@ -121,7 +147,7 @@
   data-phase={game?.phase ?? 'loading'}
   data-rounds={game?.rounds ?? 0}
   class:protocol={ui.level === 'protocol'}
-  style="--accent: {CSS(theme.accent)}; --accent-2: {CSS(theme.accent2)}"
+  style="--accent: {CSS(theme.accent)}; --accent-2: {CSS(theme.accent2)};{bg ? ` --bg-art: url('${bg}');` : ''}"
 >
   {#if game && game.params.local && !game.params.replay}
     <div class="demo-banner" role="note">{game.t('demo.banner')}</div>
@@ -142,7 +168,9 @@
         <BigWin {game} />
       {/if}
       {#if !game || game.phase === 'loading'}
-        <div class="boot" role="status"><span>{game?.t('loading') ?? 'BOOTING NEXUS TERMINAL…'}</span></div>
+        <div class="boot" role="status" style={loadingArt ? `background-image: url('${loadingArt}')` : ''}>
+          <span>{game?.t('loading') ?? 'BOOTING NEXUS TERMINAL…'}</span>
+        </div>
       {/if}
     </section>
     {#if game}
@@ -183,12 +211,15 @@
     grid-template-rows: auto auto auto 1fr auto; /* demo banner, top bar, session info, main, controls */
     background:
       radial-gradient(1200px 600px at 50% -10%, color-mix(in srgb, var(--accent) 18%, transparent), transparent),
+      var(--bg-art, none) center / cover no-repeat,
       var(--night);
-    transition: background 0.6s;
+    transition: background-color 0.6s;
   }
   .shell.protocol {
-    background: radial-gradient(900px 500px at 50% 0%, rgba(255, 31, 61, 0.2), transparent), #000;
-    filter: saturate(0.9);
+    background:
+      radial-gradient(900px 500px at 50% 0%, rgba(255, 31, 61, 0.2), transparent),
+      var(--bg-art, none) center / cover no-repeat,
+      #000;
   }
   .demo-banner {
     grid-row: 1;
@@ -238,7 +269,14 @@
     font-family: var(--font-display);
     letter-spacing: 0.2em;
     color: var(--cyan);
-    background: var(--night);
+    background: var(--night) center / cover no-repeat;
+  }
+  .boot span {
+    align-self: end;
+    margin-bottom: 8%;
+    padding: 4px 12px;
+    background: rgba(4, 8, 18, 0.8);
+    border: 1px solid var(--cyan);
   }
   .toast {
     position: fixed;

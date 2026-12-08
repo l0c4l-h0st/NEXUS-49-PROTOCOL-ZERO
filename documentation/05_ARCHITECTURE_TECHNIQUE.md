@@ -14,7 +14,7 @@ math/nexus49 (intégration Math SDK)  ──export_frontend.py┘
 frontend/ (Svelte 5 + PixiJS 8 + TypeScript)   ◄────── /wallet/play → round.state = événements
   lib/rgs      client RGS (bigint, erreurs)
   lib/game     modèle de grille + lecteur d'événements (aucune décision)
-  render/      rendu Pixi (textures procédurales)
+  render/      rendu Pixi (illustrations du pack, dessins procéduraux en secours)
   components/  interface (Svelte)
 ```
 
@@ -78,9 +78,27 @@ délègue l'animation au *presenter* (`lib/presenter.ts` → `render/renderer.ts
 
 ### Rendu (`render/`)
 
-PixiJS 8 (WebGL), une texture procédurale par symbole (placeholders en attendant les assets
-finaux), thèmes par niveau, animations de révélé, gains, chute, morphing, secousses et
-flashs (désactivables). Le canevas suit la taille de sa zone (`ResizeObserver`).
+PixiJS 8 (WebGL). Le canevas est transparent ; le décor du niveau est une image CSS
+derrière lui (`--bg-art`), choisie selon le niveau, l'orientation et la phase.
+
+`art.ts` charge les illustrations embarquées (`src/assets/art/`, produites par
+`scripts/import_assets.py`) :
+- avant le premier plateau : l'atlas des symboles, son masque de lueur, les cadres de grille
+  et la case ;
+- ensuite : les effets ;
+- à la première entrée dans PROTOCOL ZERO : l'atlas de ce niveau.
+
+`symbols.ts` découpe une texture par symbole. Il compose les wilds et le MULTIPLIER CORE
+avec leur texte (valeur, tours, mot WILD), et revient au dessin procédural si une image
+manque.
+
+Le moteur gère aussi les thèmes par niveau, la découpe des symboles à la grille et les
+animations :
+- révélé, gains (lueur teintée), chute avec éclats, morphing ;
+- arcs électriques, portail de niveau, passage du drone ;
+- secousses et flashs, désactivables.
+
+Le canevas suit la taille de sa zone (`ResizeObserver`).
 
 ### Replay
 

@@ -12,10 +12,14 @@ Il reprend le cahier des charges initial : univers (§3), direction artistique (
 (§7), scatter (§11), bonus (§12 à §16), interface (§20), animations (§21), son (§22), liste
 d'assets (§23) et prompts de référence (§24). En cas de doute, le cahier des charges prime.
 
-> **État actuel :** aucun asset définitif n'existe. Le jeu tourne avec des placeholders
-> procéduraux (`frontend/src/render/symbols.ts`) et des sons synthétisés
-> (`frontend/src/lib/audio.ts`). Chaque fichier livré remplace un placeholder **sous le même
-> identifiant**, sans toucher à la mathématique ni à la logique du jeu.
+> **État actuel (décembre 2026) :** le pack d'illustrations produit d'après ce document
+> (masters PNG dans le dossier Drive du projet) est **intégré au jeu** : symboles et
+> variantes PROTOCOL ZERO, décors, cadres de grille, interface, effets, logo et écran de
+> chargement. Le détail (ce qui est utilisé, où, ce qui ne l'est pas et pourquoi, défauts
+> relevés) est au [§ 15](#15-intégration-du-pack-dillustrations). Le pack **ne contient aucun
+> son** : la musique et les effets sonores restent synthétisés (`frontend/src/lib/audio.ts`).
+> Les placeholders procéduraux (`frontend/src/render/symbols.ts`) restent en secours si une
+> image ne se charge pas.
 
 Les prompts sont en **anglais** : c'est la langue que les générateurs d'images et de sons
 comprennent le mieux. Les consignes sont en français.
@@ -38,6 +42,7 @@ comprennent le mieux. Les consignes sont en français.
 12. [Son : musique et effets](#12-son--assetsaudio)
 13. [Contrôle qualité et livraison](#13-contrôle-qualité-et-livraison)
 14. [Récapitulatif des fichiers](#14-récapitulatif-des-fichiers)
+15. [Intégration du pack d'illustrations](#15-intégration-du-pack-dillustrations)
 
 ---
 
@@ -930,8 +935,11 @@ commercial, et conserver les sources (PSD, Blender, Figma).
 
 ### 13.4 Intégration
 
-Les fichiers déposés dans `assets/` sous ces noms remplacent les placeholders :
-- `frontend/src/render/symbols.ts` charge une texture par identifiant (`L1` … `CR`) ;
+Les images passent par `scripts/import_assets.py`, qui écrit les fichiers du jeu dans
+`frontend/src/assets/art/` (détail au § 15) :
+- `frontend/src/render/art.ts` charge les atlas et les textures ;
+- `frontend/src/render/symbols.ts` découpe une texture par identifiant (`L1` … `CR`) et garde
+  le dessin procédural en secours ;
 - `frontend/src/render/palette.ts` porte les couleurs et les thèmes de niveau ;
 - `frontend/src/lib/audio.ts` porte les noms des sons.
 
@@ -967,3 +975,111 @@ Ordre de production conseillé :
 6. Effets et animations (§§ 10, 11).
 7. Identité et présentation (§ 8).
 8. Son (§ 12), en parallèle.
+
+---
+
+## 15. Intégration du pack d'illustrations
+
+### 15.1 Chaîne de traitement
+
+| Étape | Où |
+|---|---|
+| Masters (PNG pleine résolution, sources de vérité) | dossier Drive du projet, **non versionnés** dans le dépôt |
+| Conversion | `scripts/import_assets.py <dossier_du_pack> [<sortie>]` (Pillow) |
+| Fichiers du jeu | `frontend/src/assets/art/` : **91 fichiers WebP, 3,3 Mo** (+ favicon PNG) |
+| Chargement | `frontend/src/render/art.ts` (textures Pixi), CSS des composants (interface) |
+
+Le script :
+- recopie **les pixels seulement**, sans aucune métadonnée (ICC, EXIF, XMP, C2PA) ;
+- redimensionne chaque image à la taille réellement affichée ;
+- assemble les symboles en atlas ;
+- corrige les défauts listés au § 15.4.
+
+Pour relancer après une retouche des masters :
+
+```bash
+python3 scripts/import_assets.py <dossier_du_pack>
+```
+
+Vite donne une empreinte à chaque fichier et l'embarque dans `dist/`. Aucune URL externe :
+`scripts/check_all.sh` le vérifie.
+
+Pour regénérer, le dossier du pack doit garder l'organisation du Drive : `backgrounds/`,
+`branding/`, `effects/`, `ui/`, `symbols/`, `symbols/pz/`, `exports/symbols/256/` et
+`exports/symbols/256/pz/`.
+
+### 15.2 Ce qui est utilisé, et où
+
+| Fichiers du jeu | Source dans le pack | Usage |
+|---|---|---|
+| `symbols/atlas_base.webp` (1280×1024, 20 cases de 256 px) | `exports/symbols/256/<ID>.png` | symboles de la grille, icônes de la table des paiements |
+| `symbols/atlas_emissive.webp` | `<ID>_emissive.png` | lueur des symboles gagnants : additive, teintée à la couleur du symbole |
+| `symbols/atlas_pz.webp` | `pz/<ID>_pz.png` | variantes PROTOCOL ZERO, chargées à la première entrée dans ce niveau |
+| `symbols/sc_sixth.webp` | `symbols/SC_sixth.png` | sixième scatter (déclenchement de PROTOCOL ZERO) |
+| `symbols/crate_big*.webp` | `symbols/crate_big*.png` | écran des caisses chiffrées |
+| `symbols/pz_lock`, `pz_shift`, `pz_rewrite` | `symbols/pz/` | séquences REALITY REWRITE (LOCKDOWN, ROW SHIFT, ZONE TRANSFORM) |
+| `backgrounds/bg_<niveau>_16x9` (1920×1080), `_9x19` (1080×2340) | `backgrounds/` | décor plein écran, choisi selon le niveau, l'orientation et la phase de SYSTEM COLLAPSE |
+| `ui/grid_frame_<niveau>` (768 px), `ui/cell_bg` | `ui/` | cadre et cases de la grille |
+| `ui/btn_*` | `ui/` | bouton SPIN rond, boutons principaux, secondaires et icônes (4 états) |
+| `ui/panel_holo`, `ui/confirm_frame` | `ui/` | panneaux du HUD, des règles, du profil, confirmation d'achat |
+| `ui/energy_meter_*`, `ui/freespins_counter_*`, `ui/multiplier_badge` | `ui/` | jauge d'énergie, compteur de tours gratuits par niveau, badge du multiplicateur |
+| `ui/feature_card_*`, `ui/volatility_*` | `ui/` | menu d'achat des bonus, choix du profil de volatilité |
+| `ui/win_plate_*`, `ui/fs_end_plate_*` | `ui/` | annonces de gros gain (5 paliers + plafond), fin des tours gratuits |
+| `effects/portal_<niveau>` | `effects/` | ouverture du niveau au-dessus de la grille, à chaque changement de niveau |
+| `effects/lightning_01..04`, `halo_radial`, `energy_trail`, `particles_atlas` | `effects/` | arcs électriques, impulsions, collecte d'énergie, éclats des cascades |
+| `effects/drone_intervention` | `effects/` | passage du drone (DRONE INTERVENTION) |
+| `branding/logo_main`, `loading_16x9`, `loading_9x19`, `favicon.png` | `branding/` | barre du haut, écran de chargement, icône d'onglet |
+
+Le texte reste écrit par l'interface, jamais dans les images : valeurs des wilds et des
+multiplicateurs, mot WILD, tours restants, montants. Les effets respectent les options
+« animations réduites » et « flashs réduits ».
+
+### 15.3 Ce qui n'est pas utilisé, et pourquoi
+
+| Élément du pack | Raison |
+|---|---|
+| Exports 512 px et masters des symboles | en 1920×1080, une case mesure environ 100 px CSS, soit 200 px sur un écran de densité 2 : 256 px suffisent |
+| Variantes `_win` des symboles | le gain est rendu par le masque `_emissive`, plus léger et teinté par le moteur |
+| Couches de parallaxe `_far`, `_mid`, `_near` | une image composée par niveau suffit et pèse 3 fois moins ; la parallaxe reste possible plus tard |
+| `bg_transition_pz`, `distant_drone_overlay`, `hologram_panel_overlay` | la transition est faite par le flash et le portail du niveau |
+| `circuit_tile`, `distortion_noise`, `glitch_slices`, `wipe_hex`, `wipe_glitch`, `shatter_mask`, `rain_streak` | ils demandent des shaders ou des masques de transition qui ne sont pas encore écrits |
+| `explosion_key_01..03` | images de référence sur fond gris uni, non détourées |
+| `info_frame`, `paytable_card` | les règles forment un panneau qui défile et s'adapte à l'écran ; une image de taille fixe ne s'y prête pas (`panel_holo` est utilisé) |
+| `keyboard_focus` | l'anneau de focus reste en CSS : toujours visible, contrasté, à la bonne taille |
+| `icons.svg` | le jeu a déjà ses icônes SVG ; un SVG externe devrait d'abord être nettoyé (scripts, liens) |
+| `logo_simple`, `emblem`, `icon_256`, tuiles et visuels de présentation | ils servent à la plateforme (tuile 3:4, visuel 16:9), pas au jeu ; à déposer dans l'éditeur Studio |
+
+### 15.4 Défauts relevés dans le pack
+
+| Défaut | Traitement |
+|---|---|
+| `DW_emissive` et `DW_pz` : objectif du drone posé sur un carré blanc, d'où une lueur carrée | **corrigé à l'import** : le carré devient un anneau rond (`round_dw_lens`). Le master reste à reprendre. |
+| `DW_win` : même carré | non utilisé |
+| Décors OVERCLOCK (deux formats), SYSTEM COLLAPSE phases 1 et 2 (portrait) et PROTOCOL ZERO : zone réservée à la grille en **rectangle uni à bords francs**. La grille ne la couvre jamais exactement : sa taille dépend de l'écran. | **adouci à l'import** : bords fondus dans le décor (`feather_reserved_zone`) |
+| L1 (DATA CHIP) : 5 broches par côté au lieu des 6 demandées | non corrigé ; à reprendre sur le master |
+| `fs_end_plate_*` : rayons très fins, presque invisibles | le jeu ajoute un fond sombre elliptique derrière le message |
+| `fs_end_plate` et `fs_end_plate_breach`, `freespins_counter` et `freespins_counter_breach` : fichiers identiques | sans conséquence (Vite n'embarque qu'une copie) ; à différencier si voulu |
+| Aucun fichier audio | musique et effets sonores restent synthétisés ; briefs au § 12 |
+
+### 15.5 Poids et chargement
+
+| Mesure | Valeur |
+|---|---|
+| Build de production `frontend/dist/` | 4,1 Mo, dont 3,1 Mo d'images et 0,95 Mo de JS et CSS non compressés |
+| Données chargées au démarrage, paysage 1366×820 | ≈ 1,7 Mo, dont 0,83 Mo d'images |
+| Préchargement en tâche de fond | ≈ 0,5 Mo : décors des bonus de l'orientation courante |
+| Chargé seulement quand le niveau apparaît | atlas PROTOCOL ZERO et décors de PROTOCOL ZERO |
+
+Le premier plateau s'affiche dès que l'atlas de base, son masque de lueur, les cadres et la
+case sont chargés. Les effets arrivent ensuite. Si une image manque, le jeu garde son dessin procédural ou son
+style CSS.
+
+Contrôles faits après l'intégration :
+- `scripts/check_all.sh` au vert : tests Python, svelte-check, Vitest, deux builds, absence
+  d'URL externe, Playwright (31 tests, dont les 8 tailles d'écran) ;
+- revue visuelle sur captures : jeu de base, BREACH, OVERCLOCK, SYSTEM COLLAPSE, PROTOCOL
+  ZERO, gros gains, menus, portrait et paysage, petits écrans.
+
+Le contrôle qualité artistique du § 13 reste à faire par un humain : non-ressemblance,
+reprise manuelle, traçabilité `assets/_provenance.csv`. Le pack ne documente ni l'outil,
+ni le modèle, ni les seeds : ce fichier ne peut pas être rempli depuis le dépôt.

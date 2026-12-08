@@ -4,6 +4,8 @@
   import { ui } from '../lib/ui.svelte';
   import { LEVEL_TITLES } from '../lib/game/player.svelte';
   import Icon from './Icon.svelte';
+  import { artUrl } from '../render/art';
+  const logo = artUrl('branding/logo_main.webp');
   let { game }: { game: GameController | null } = $props();
 
   function fullscreen() {
@@ -14,15 +16,19 @@
 
 <header class="top">
   <div class="logo" aria-label="NEXUS 49 Protocol Zero">
-    <span class="n">NEXUS</span><span class="num">49</span><span class="sub">// PROTOCOL ZERO</span>
+    {#if logo}
+      <img src={logo} alt="NEXUS 49 — PROTOCOL ZERO" width="720" height="240" />
+    {:else}
+      <span class="n">NEXUS</span><span class="num">49</span><span class="sub">// PROTOCOL ZERO</span>
+    {/if}
   </div>
   <div class="level" aria-live="polite">{LEVEL_TITLES[ui.level]}</div>
   <nav class="actions">
     {#if game}
       <button class="btn" onclick={() => (ui.panel = 'rules')}>{game.t('btn.rules')}</button>
-      <button class="btn" onclick={() => (ui.panel = 'settings')} aria-label={game.t('btn.settings')}><Icon name="settings" /></button>
+      <button class="btn icon" onclick={() => (ui.panel = 'settings')} aria-label={game.t('btn.settings')}><Icon name="settings" /></button>
       <button
-        class="btn"
+        class="btn icon"
         aria-pressed={settings.data.sound}
         aria-label={game.t('settings.sound')}
         onclick={() => {
@@ -31,7 +37,7 @@
         }}><Icon name={settings.data.sound ? 'sound' : 'mute'} /></button
       >
       {#if !game.jurisdiction.disabledFullscreen}
-        <button class="btn" aria-label="Fullscreen" onclick={fullscreen}><Icon name="fullscreen" /></button>
+        <button class="btn icon" aria-label="Fullscreen" onclick={fullscreen}><Icon name="fullscreen" /></button>
       {/if}
     {/if}
   </nav>
@@ -47,6 +53,11 @@
     padding: 6px 12px;
     border-bottom: 1px solid #16213b;
     background: rgba(8, 11, 20, 0.85);
+  }
+  .logo img {
+    display: block;
+    height: 34px;
+    width: auto;
   }
   .logo {
     font-family: var(--font-display);
@@ -73,5 +84,7 @@
     .sub { display: none; }
     .level { font-size: 0.65rem; }
     .actions :global(.btn) { padding: 0.3em 0.55em; font-size: 0.65rem; }
+    .actions :global(.btn.icon) { padding: 0; }
+    .logo img { height: 24px; }
   }
 </style>

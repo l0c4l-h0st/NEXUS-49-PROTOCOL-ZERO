@@ -5,20 +5,25 @@
  */
 import { Board, applyEvent } from './board';
 import type { ClusterWin, EventOf, GameEvent, LevelKey, Pos } from './events';
+import type { Fx } from '../../render/renderer';
 
 export interface Presenter {
   setBoard(board: Board, level: LevelKey): void;
   reveal(board: Board, level: LevelKey): Promise<void>;
   wins(wins: ClusterWin[]): Promise<void>;
   tumble(removed: Pos[], after: Board, origin: number[][]): Promise<void>;
-  morph(cells: Pos[], after: Board, color?: number): Promise<void>;
-  pulse(cells: Pos[], color: number): Promise<void>;
+  /** fx: optional illustrated flavour of the effect (see render/renderer.ts Fx) */
+  morph(cells: Pos[], after: Board, color?: number, fx?: Fx): Promise<void>;
+  pulse(cells: Pos[], color: number, fx?: Fx): Promise<void>;
   announce(title: string, detail?: string, tone?: string): Promise<void>;
   levelChange(level: LevelKey): Promise<void>;
   crate(ev: EventOf<'crateOpen'>): Promise<void>;
   sfx(name: string, intensity?: number): void;
   shake(): Promise<void>;
 }
+
+/** PROTOCOL ZERO rewrite sequences and their cell overlays. */
+const REWRITE_FX: Record<string, Fx> = { LOCKDOWN: 'lock', ROW_SHIFT: 'shift', ZONE_TRANSFORM: 'rewrite', ZERO_SURGE: 'surge' };
 
 export interface Banner {
   title: string;
@@ -39,6 +44,8 @@ export class RoundView {
   globalMult = $state(1);
   energy = $state(0);
   phaseName = $state('');
+  /** SYSTEM COLLAPSE phase (1-3), 0 outside it */
+  phase = $state(0);
   levels = $state<LevelKey[]>([]);
   banner = $state<Banner | null>(null);
   capped = $state(false);
@@ -59,6 +66,7 @@ export class RoundView {
     this.globalMult = 1;
     this.energy = 0;
     this.phaseName = '';
+    this.phase = 0;
     this.levels = [];
     this.banner = null;
     this.capped = false;
@@ -124,6 +132,7 @@ export function updateView(v: RoundView, ev: GameEvent): void {
       break;
     case 'phaseChange':
       v.phaseName = ev.name;
+      v.phase = ev.phase;
       v.globalMult = ev.globalMult;
       break;
     case 'freeSpin':
@@ -155,6 +164,7 @@ export function updateView(v: RoundView, ev: GameEvent): void {
       v.spinsTotal = ev.total;
       v.levels = [...v.levels, ev.to];
       v.phaseName = '';
+      v.phase = 0;
       break;
     case 'bonusEnd':
       v.roundWin = ev.totalWin;
@@ -236,7 +246,7 @@ export class RoundPlayer {
         const detail = ev.name === 'POWER_SURGE' ? `×${ev.globalMult}` : undefined;
         await Promise.all([
           p.announce(ev.name.replace('_', ' '), detail, 'energy'),
-          p.morph((ev.changes ?? []).map((c) => c.pos), this.board, C.orange),
+          p.morph((ev.changes ?? []).map((c) => c.pos), this.board, C.orange, ev.name === 'DRONE_INTERVENTION' ? 'drone' : undefined),
         ]);
         return;
       }
@@ -251,7 +261,7 @@ export class RoundPlayer {
         // energy cores collected by this tumble are shown before they leave the board
         if (next?.type === 'energy') {
           p.sfx('energy');
-          await p.pulse(next.collected, C.orange);
+          await p.pulse(next.collected, C.orange, 'energy');
         }
         const origin = this.board!.tumble(ev.removed, ev.newSymbols);
         p.sfx('tumble');
@@ -272,7 +282,7 @@ export class RoundPlayer {
         return;
       case 'scatterTrigger':
         p.sfx('trigger');
-        await p.pulse(ev.positions, C.lime);
+        await p.pulse(ev.positions, ev.level === 'protocol' ? C.scarlet : C.lime, ev.level === 'protocol' ? 'sixth' : 'chain');
         return;
       case 'bonusEnter':
         await p.levelChange(ev.level);
@@ -301,7 +311,7 @@ export class RoundPlayer {
         p.sfx('glitch');
         await Promise.all([
           p.announce(`REALITY REWRITE`, ev.sequence.replace('_', ' '), 'rewrite'),
-          p.morph(ev.cells ?? [], this.board, C.scarlet),
+          p.morph(ev.cells ?? [], this.board, C.scarlet, REWRITE_FX[ev.sequence]),
         ]);
         return;
       case 'multiplierUp':
@@ -325,7 +335,7 @@ export class RoundPlayer {
         await p.announce(t('bonus.levelUp', { level: LEVEL_TITLES[ev.to] }), `+${ev.addedSpins}`, 'bonus');
         return;
       case 'bonusEnd':
-        await p.announce(t('bonus.end'), undefined, 'bonus');
+        await p.announce(t('bonus.end'), undefined, 'end');
         await p.levelChange('base');
         return;
       case 'wincap':

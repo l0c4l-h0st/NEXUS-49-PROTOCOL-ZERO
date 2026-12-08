@@ -7,8 +7,9 @@ qui ne fait que rejouer les événements choisis par le RGS.
 
 > **Statut : prototype fonctionnel, non publié.** Aucun argent réel : la démo locale
 > utilise des **crédits fictifs**. Rien n'est considéré comme approuvé avant la revue
-> officielle de Stake Engine (voir `documentation/06_CONFORMITE.md`). Les graphismes et les
-> sons sont des **placeholders** (voir `ASSET_MANIFEST.md`).
+> officielle de Stake Engine (voir `documentation/06_CONFORMITE.md`). Les illustrations du
+> pack d'assets sont intégrées ; leur contrôle qualité reste à faire. Le pack ne contenant
+> aucun son, les sons restent synthétisés (voir `ASSET_MANIFEST.md` § 15).
 
 ## Chiffres clés (issus des simulations publiées)
 
@@ -28,11 +29,12 @@ Détails, distributions et limites : `documentation/04_RAPPORT_MATHEMATIQUE.md` 
 math/nexus49/        moteur de règles (n49/) + intégration Math SDK, pondération, vérification, rapport
 math/tests/          tests Python
 frontend/            client Svelte 5 + PixiJS 8 + TypeScript (Vite), tests Vitest et Playwright
+                     (illustrations optimisées : frontend/src/assets/art/)
 shared/              game-data.json : données de règles exportées de la math pour le front
 simulations/         résumés des simulations (statistiques, contrôles, empreintes SHA-256)
 documentation/       analyse des docs officielles, game design, spécifications, rapports
-assets/              emplacement des assets définitifs (vides : voir ASSET_MANIFEST.md)
-scripts/             installation du Math SDK, chaîne mathématique, contrôles
+assets/              notes par famille d'assets (masters dans le Drive du projet ; voir ASSET_MANIFEST.md § 15)
+scripts/             installation du Math SDK, chaîne mathématique, import des assets, contrôles
 tests/               index des suites de tests (elles vivent à côté du code)
 ```
 
@@ -79,6 +81,18 @@ Les fichiers à publier sont dans `math/nexus49/library/publish_files/` (non ver
 empreintes dans `simulations/publish_sha256.json`). Options : `--sims 1000000` pour une
 version candidate, `--skip-sims` pour repondérer des livres existants.
 
+### Illustrations
+
+Les masters (PNG pleine résolution) restent dans le dossier Drive du projet. Les fichiers du
+jeu, déjà optimisés et versionnés, sont dans `frontend/src/assets/art/`. Pour les régénérer
+après une retouche des masters (Pillow requis) :
+
+```bash
+python3 scripts/import_assets.py <dossier_du_pack>
+```
+
+Correspondances, éléments non utilisés et défauts relevés : `ASSET_MANIFEST.md` § 15.
+
 ### Tous les contrôles
 
 ```bash
@@ -100,7 +114,7 @@ de production, puis Playwright (desktop et mobile).
 | `documentation/06_CONFORMITE.md` | checklist de conformité avec preuves et statuts |
 | `documentation/07_DIRECTION_ARTISTIQUE.md` | palette, environnements, mouvement, design sonore |
 | `documentation/08_PLAN_ET_LIMITES.md` | limites connues et plan de route |
-| `ASSET_MANIFEST.md` | **bible de direction artistique** : planche de référence, méthode anti-« rendu IA », prompts détaillés de chaque asset (symboles, décors, interface, effets), briefs musique et effets sonores, contrôle qualité |
+| `ASSET_MANIFEST.md` | **bible de direction artistique** : planche de référence, méthode anti-« rendu IA », prompts détaillés de chaque asset (symboles, décors, interface, effets), briefs musique et effets sonores, contrôle qualité ; § 15 : intégration du pack |
 
 ## Jeu responsable
 

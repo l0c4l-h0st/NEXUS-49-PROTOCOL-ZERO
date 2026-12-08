@@ -3,9 +3,10 @@
 > Ce document résume l'identité visuelle et sonore voulue par le cahier des charges (§ 3, § 4,
 > § 21, § 22). La **bible de production** (planche de référence, prompts détaillés de chaque
 > asset, méthode anti-« rendu IA », briefs audio, contrôle qualité) est `ASSET_MANIFEST.md`.
-> Le prototype utilise des **placeholders procéduraux** (formes vectorielles Pixi, sons
-> synthétisés en Web Audio) qui respectent déjà la palette, les silhouettes, la lisibilité et
-> les timings décrits ici ; les assets définitifs les remplacent sans changer d'identifiant.
+> **Illustrations :** le pack produit d'après la bible est intégré (symboles, décors, cadres,
+> interface, effets, logo), après optimisation par `scripts/import_assets.py` ; voir
+> `ASSET_MANIFEST.md` § 15. Les dessins procéduraux Pixi restent en secours si une image ne
+> se charge pas. **Son :** le pack n'en contient pas ; les sons restent synthétisés en Web Audio.
 
 ## 1. Intention
 
@@ -59,9 +60,12 @@ Source unique dans le code : `frontend/src/render/palette.ts`.
 | SYSTEM COLLAPSE | `#14050C` | magenta / orange | 9×9 | trois phases : Network Failure, Core Destruction, Total Shutdown (décor différent) |
 | PROTOCOL ZERO | `#000000` | écarlate / blanc | 10×10 | la ville disparaît : architecture impossible, circuits blancs, failles rouges, IA sous une nouvelle forme |
 
-Transitions : chaque entrée de niveau est un « lavage » plein écran à la couleur d'accent
-(`wash` dans `render/renderer.ts`), suivi du titre du niveau, et la musique change de
-tonalité. Cible pour la version finale : PROTOCOL ZERO coupe la musique une seconde avant
+Chaque niveau a son décor illustré, en paysage (16:9) et en portrait (9:19), et son cadre de
+grille. SYSTEM COLLAPSE change de décor à chaque phase.
+
+Transitions : à chaque entrée de niveau, un flash à la couleur d'accent recouvre le plateau
+(`wash` dans `render/renderer.ts`) pendant que le portail du niveau s'ouvre (`portal`). Le
+décor change ensuite, puis le titre du niveau s'affiche et la musique change de tonalité. Cible pour la version finale : PROTOCOL ZERO coupe la musique une seconde avant
 d'entrer ; le silence sert d'annonce.
 
 ## 4. Symboles
@@ -110,13 +114,16 @@ dépasse 120 ms et les secousses sont supprimées ; SKIP les ramène à 0.
 | Transformation (wild qui s'étend, caisse) | 220 ms + 260 ms | éclat puis nouveau symbole |
 | Impulsion (collecte, multiplicateur) | 600 ms | anneau qui s'allume puis s'éteint une fois |
 | Secousse (gros événement) | 300 ms | supprimée en animations réduites |
-| Changement de niveau | 260 ms + 420 ms | lavage plein écran à la couleur du niveau |
+| Changement de niveau | 260 ms + 420 ms (portail : 680 ms) | flash du plateau à la couleur du niveau, portail illustré qui s'ouvre en tournant |
 | Annonce de gros gain | 2,6 s | interruptible |
 
 Photosensibilité : chaque mise en évidence est **une seule montée et descente**, quelle que
-soit la vitesse : aucun clignotement répété, même en super turbo. Les lavages plein écran
+soit la vitesse : aucun clignotement répété, même en super turbo. Les flashs du plateau
 n'ont lieu qu'aux changements de niveau. Avec **flashs réduits**, les contours restent
-fixes et les lavages plafonnent à 35 % d'opacité au lieu de 85 %. Les deux options sont
+fixes, les arcs électriques disparaissent, les flashs plafonnent à 35 % d'opacité (55 %
+sinon avec les illustrations, 85 % avec les dessins de secours) et le portail à 50 %.
+Avec **animations réduites**, le portail ne tourne pas et les éclats des cascades
+disparaissent. Les deux options sont
 activées d'office si le système demande `prefers-reduced-motion`. Les animations
 définitives devront respecter la même règle : au plus 3 flashs par seconde (WCAG 2.3.1).
 
@@ -138,6 +145,10 @@ volume de crête des annonces de gain limité pour ne pas surprendre.
 
 ## 8. Ce qui reste à produire
 
-Voir `ASSET_MANIFEST.md` : planche de référence, illustrations des 20 symboles et de leurs variantes PROTOCOL ZERO, 9 décors, éléments d'interface,
-effets, tuiles de présentation (3:4 et 16:9), musique par niveau et effets sonores
-masterisés. Le prototype tourne sans aucun de ces fichiers.
+* **Son :** musique par niveau et effets sonores masterisés (`ASSET_MANIFEST.md` § 12).
+* **Reprises des illustrations** listées dans `ASSET_MANIFEST.md` § 15.4 : carré de
+  l'objectif du DRONE WILD, broches de L1, zones réservées à bords francs de certains décors.
+* **Contrôle qualité humain** du § 13 de la bible : non-ressemblance, reprise manuelle,
+  traçabilité.
+* **Effets non branchés** (§ 15.3) : parallaxe, balayages, distorsions, pluie.
+* **Tuile 3:4 et visuel 16:9** à déposer dans l'éditeur Studio.

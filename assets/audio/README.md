@@ -1,4 +1,6 @@
 # assets/audio
 
-Vide pour l'instant : le prototype utilise des placeholders procéduraux.
-Noms, dimensions, formats et briefs des fichiers attendus ici : `ASSET_MANIFEST.md` à la racine du dépôt.
+Vide : le pack d'assets ne contient aucun son. Le jeu utilise des sons synthétisés en
+Web Audio (`frontend/src/lib/audio.ts`).
+
+Noms, durées et briefs des fichiers attendus ici : `ASSET_MANIFEST.md` § 12.

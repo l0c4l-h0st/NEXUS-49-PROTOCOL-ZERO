@@ -6,6 +6,7 @@
   import { LEVEL_TITLES } from '../lib/game/player.svelte';
   import { bookToX } from '../lib/money';
   import { SYMBOL_INFO } from '../render/symbols';
+  import { atlasCss } from '../render/art';
   import { ui } from '../lib/ui.svelte';
   let { game }: { game: GameController } = $props();
 
@@ -45,7 +46,7 @@
           <tbody>
             {#each paying as sym}
               <tr>
-                <th scope="row">{SYMBOL_INFO[sym].name}</th>
+                <th scope="row"><span class="ico" style={atlasCss(sym)} aria-hidden="true"></span>{SYMBOL_INFO[sym].name}</th>
                 {#each GAME.paytable[sym] as v}<td>{bookToX(v)}×</td>{/each}
               </tr>
             {/each}
@@ -70,15 +71,15 @@
     <section>
       <h3>Special symbols</h3>
       <dl class="syms">
-        <dt>WILD</dt><dd>Substitutes for all symbols.</dd>
-        <dt>MULTIPLIER WILD</dt><dd>Wild carrying {list(GAME.base.mwValues)}. If it is shared by several clusters, its value is applied once only, to the cluster with the highest value before multipliers. Several multiplier wilds in one cluster add up (maximum ×{GAME.caps.clusterMult}).</dd>
-        <dt>EXPANDING WILD</dt><dd>When it lands, turns its regular neighbours (up, right, down, left) into wilds.</dd>
-        <dt>STICKY WILD</dt><dd>Free spins only. Stays in place for the number of free spins shown on it, the current one included; it does not move during tumbles.</dd>
-        <dt>DRONE WILD</dt><dd>SYSTEM COLLAPSE (one) and PROTOCOL ZERO (two): placed on a random cell before each free spin and stays there during the tumbles of that spin.</dd>
-        <dt>ZERO KEY (SCATTER)</dt><dd>Only counts on the first board of a spin. 3, 4, 5 or 6 scatters start BREACH, OVERCLOCK, SYSTEM COLLAPSE or PROTOCOL ZERO.</dd>
-        <dt>ENERGY CORE</dt><dd>Collected when it is next to a winning cluster; fills the energy meter.</dd>
-        <dt>MULTIPLIER CORE</dt><dd>Carries {list(GAME.base.mcValues)} (bonus levels: {list(lv.breach.mcValues)}; PROTOCOL ZERO also ×250 and ×500). The values of all cores still on the board when the spin ends are added together (maximum ×{GAME.caps.coreMult}) and multiply the win of that spin. A spin without a win is not affected.</dd>
-        <dt>MYSTERY CRATE</dt><dd>Base game: reveals a random regular symbol where it lands (crates landing at the same time reveal the same symbol). SYSTEM COLLAPSE and PROTOCOL ZERO: opens a prize (see below) and becomes a wild.</dd>
+        <dt><span class="ico" style={atlasCss('W')} aria-hidden="true"></span>WILD</dt><dd>Substitutes for all symbols.</dd>
+        <dt><span class="ico" style={atlasCss('MW')} aria-hidden="true"></span>MULTIPLIER WILD</dt><dd>Wild carrying {list(GAME.base.mwValues)}. If it is shared by several clusters, its value is applied once only, to the cluster with the highest value before multipliers. Several multiplier wilds in one cluster add up (maximum ×{GAME.caps.clusterMult}).</dd>
+        <dt><span class="ico" style={atlasCss('EW')} aria-hidden="true"></span>EXPANDING WILD</dt><dd>When it lands, turns its regular neighbours (up, right, down, left) into wilds.</dd>
+        <dt><span class="ico" style={atlasCss('SW')} aria-hidden="true"></span>STICKY WILD</dt><dd>Free spins only. Stays in place for the number of free spins shown on it, the current one included; it does not move during tumbles.</dd>
+        <dt><span class="ico" style={atlasCss('DW')} aria-hidden="true"></span>DRONE WILD</dt><dd>SYSTEM COLLAPSE (one) and PROTOCOL ZERO (two): placed on a random cell before each free spin and stays there during the tumbles of that spin.</dd>
+        <dt><span class="ico" style={atlasCss('SC')} aria-hidden="true"></span>ZERO KEY (SCATTER)</dt><dd>Only counts on the first board of a spin. 3, 4, 5 or 6 scatters start BREACH, OVERCLOCK, SYSTEM COLLAPSE or PROTOCOL ZERO.</dd>
+        <dt><span class="ico" style={atlasCss('EC')} aria-hidden="true"></span>ENERGY CORE</dt><dd>Collected when it is next to a winning cluster; fills the energy meter.</dd>
+        <dt><span class="ico" style={atlasCss('MC')} aria-hidden="true"></span>MULTIPLIER CORE</dt><dd>Carries {list(GAME.base.mcValues)} (bonus levels: {list(lv.breach.mcValues)}; PROTOCOL ZERO also ×250 and ×500). The values of all cores still on the board when the spin ends are added together (maximum ×{GAME.caps.coreMult}) and multiply the win of that spin. A spin without a win is not affected.</dd>
+        <dt><span class="ico" style={atlasCss('CR')} aria-hidden="true"></span>MYSTERY CRATE</dt><dd>Base game: reveals a random regular symbol where it lands (crates landing at the same time reveal the same symbol). SYSTEM COLLAPSE and PROTOCOL ZERO: opens a prize (see below) and becomes a wild.</dd>
       </dl>
     </section>
 
@@ -181,6 +182,7 @@
   table { border-collapse: collapse; width: 100%; font-size: 0.74rem; }
   th, td { border: 1px solid #1d2a47; padding: 3px 6px; text-align: right; white-space: nowrap; }
   th[scope='row'], thead th:first-child { text-align: left; }
+  .ico { display: inline-block; width: 26px; height: 26px; margin: -4px 6px -8px 0; vertical-align: middle; }
   thead th { color: var(--accent); }
   dl dt { font-weight: bold; color: var(--white); margin-top: 6px; }
   dl dd { margin: 0 0 0 12px; color: #c3d0e6; }

@@ -51,12 +51,11 @@
     {/if}
     <button
       class="btn primary spin"
+      class:playing={game.phase === 'playing'}
       data-testid="spin"
       disabled={game.phase === 'loading' || game.phase === 'error' || (game.phase === 'playing' && game.jurisdiction.disabledSlamstop)}
       onclick={main}
-    >
-      {game.phase === 'playing' ? game.t('btn.skip') : game.t('btn.spin')}
-    </button>
+    ><span class="lbl">{game.phase === 'playing' ? game.t('btn.skip') : game.t('btn.spin')}</span></button>
   </div>
 </footer>
 
@@ -77,12 +76,36 @@
   .sub { font-size: 0.65rem; color: var(--orange); }
   .win { color: var(--lime); }
   .buttons { display: flex; gap: 8px; align-items: center; justify-content: flex-end; }
+  /* round spin button: illustrated plate, the label sits on its lower rim */
   .spin {
-    min-width: 120px;
-    min-height: 52px;
-    font-size: 1rem;
-    border-width: 2px;
-    box-shadow: 0 0 18px color-mix(in srgb, var(--lime) 35%, transparent);
+    position: relative;
+    width: 76px;
+    height: 76px;
+    min-width: 0;
+    padding: 0;
+    border: none;
+    border-image: none;
+    border-radius: 50%;
+    background: url('../assets/art/ui/btn_spin_idle.webp') center / contain no-repeat;
+    box-shadow: 0 0 22px color-mix(in srgb, var(--accent) 35%, transparent);
+    flex: 0 0 auto;
+  }
+  .spin:hover:not(:disabled) { background-image: url('../assets/art/ui/btn_spin_hover.webp'); border-image: none; }
+  .spin:active:not(:disabled), .spin.playing { background-image: url('../assets/art/ui/btn_spin_pressed.webp'); border-image: none; }
+  .spin:disabled { background-image: url('../assets/art/ui/btn_spin_disabled.webp'); border-image: none; }
+  .lbl {
+    position: absolute;
+    left: 50%;
+    bottom: -2px;
+    transform: translateX(-50%);
+    padding: 1px 7px;
+    border-radius: 4px;
+    background: rgba(5, 8, 16, 0.92);
+    border: 1px solid var(--accent);
+    color: var(--white);
+    font-size: 0.62rem;
+    letter-spacing: 0.14em;
+    white-space: nowrap;
   }
   @media (orientation: portrait) and (max-width: 700px) {
     .controls { grid-template-columns: auto auto 1fr; gap: 6px 10px; padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); }
@@ -91,6 +114,7 @@
     .step { width: 28px; }
     .buttons { grid-column: 1 / -1; justify-content: stretch; }
     .buttons .btn { flex: 1; }
+    .buttons .spin { flex: 0 0 auto; width: 64px; height: 64px; }
   }
   /* small landscape / popout: everything on one row */
   @media (orientation: landscape) and (max-height: 520px) {
@@ -100,7 +124,8 @@
     .bet-row { gap: 4px; }
     .step { width: 22px; font-size: 0.85rem; }
     .buttons { gap: 6px; }
-    .spin { min-width: 64px; min-height: 34px; font-size: 0.8rem; }
+    .spin { width: 50px; height: 50px; }
+    .lbl { font-size: 0.5rem; padding: 0 4px; }
     .buttons .btn:not(.spin) { padding: 0.35em 0.45em; font-size: 0.58rem; }
   }
 </style>

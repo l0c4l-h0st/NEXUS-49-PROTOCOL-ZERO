@@ -68,7 +68,7 @@
   .crate {
     width: clamp(80px, 16vw, 130px);
     aspect-ratio: 1;
-    background: linear-gradient(160deg, #1b2638, #0b1220);
+    background: url('../assets/art/symbols/crate_big.webp') center / 92% no-repeat, linear-gradient(160deg, #1b2638, #0b1220);
     border: 2px solid #9fb4d0;
     border-radius: 10px;
     display: grid;
@@ -77,7 +77,12 @@
     font-weight: 900;
   }
   .crate:hover:not(:disabled) { border-color: var(--lime); box-shadow: 0 0 16px var(--lime); }
-  .crate.open { border-color: var(--lime); box-shadow: 0 0 24px var(--lime); }
+  .crate.open {
+    border-color: var(--lime);
+    box-shadow: 0 0 24px var(--lime);
+    background: url('../assets/art/symbols/crate_big_open.webp') center / 92% no-repeat, linear-gradient(160deg, #1b2638, #0b1220);
+  }
+  .lock, .prize { background: rgba(3, 6, 14, 0.82); border-radius: 6px; padding: 2px 8px; }
   .crate.closed { opacity: 0.35; }
   .lock { font-size: 1.6rem; color: var(--muted); }
   .closed .lock { font-size: 0.65rem; letter-spacing: 0.12em; }

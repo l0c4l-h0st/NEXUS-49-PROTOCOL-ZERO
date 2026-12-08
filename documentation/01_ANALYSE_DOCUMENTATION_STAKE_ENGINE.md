@@ -148,7 +148,7 @@ par mode : gain normal, gros gain, gain maximal, perte, déclenchement de bonus 
 | 5 | Caisses chiffrées avec choix du joueur | Résultat dicté uniquement par le RGS | Le contenu est déterminé par le tour publié ; le choix est **purement visuel**, les autres caisses restent « ENCRYPTED » (aucun faux lot affiché). Expliqué dans l'écran et dans les règles. |
 | 6 | Mode démo local avec crédits fictifs | Le jeu ne doit jamais afficher de démo non sollicitée ; ressources uniquement statiques | Démo **réservée au build de développement** (`npm run build:demo`), bannière « fictional credits », exclue du build de production (vérifié par test). En production, une `rgs_url` absente ou invalide affiche une erreur. |
 | 7 | Langues | Anglais obligatoire, repli anglais | Anglais + français ; le mode social force l'anglais. |
-| 8 | Assets premium | Refus fréquents pour assets génériques/emoji | Le prototype utilise des textures **procédurales** (placeholders) ; la production finale suit `ASSET_MANIFEST.md`. Les icônes de l'interface sont des SVG dessinés pour le jeu. |
+| 8 | Assets premium | Refus fréquents pour assets génériques/emoji | Pack d'illustrations produit d'après `ASSET_MANIFEST.md` et intégré (§ 15) ; contrôle qualité artistique humain à faire avant soumission. Les icônes de l'interface sont des SVG dessinés pour le jeu. |
 | 9 | Publication | Soumise à revue humaine | Rien n'est considéré comme publié : la checklist de conformité (`06_CONFORMITE.md`) liste ce qui reste à faire et à faire valider. |
 
 ## 10. Points non documentés (non inventés)

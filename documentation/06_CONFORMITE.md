@@ -59,7 +59,7 @@ Suites de tests citées :
 | Drapeaux `disabledAutoplay`, `disabledBuyFeature` | **TESTÉ** | `e2e-prod` « autoplay is not offered… », « feature access is hidden… » |
 | Drapeaux `disabledTurbo`, `disabledSuperTurbo`, `disabledSpacebar`, `disabledSlamstop`, `disabledFullscreen`, `minimumRoundDuration` | **VÉRIFIÉ** | lus par `lib/rgs/parse.ts`, appliqués dans l'interface ; pas de test dédié |
 | Aucune information de jeu dans la console | **TESTÉ** | `e2e-prod` « full round against an RGS » : console vide pendant un tour complet (seules les notes du pilote WebGL émises par Chromium lui-même sont ignorées) |
-| Aucune ressource externe | **VÉRIFIÉ** | `scripts/check_all.sh` : aucune URL dans `dist/` hormis des textes de bibliothèques jamais chargés ; polices embarquées |
+| Aucune ressource externe | **VÉRIFIÉ** | `scripts/check_all.sh` : aucune URL dans `dist/` hormis des textes de bibliothèques jamais chargés ; polices et illustrations embarquées |
 | Démo et panneau DEV absents du build de production | **TESTÉ** | `e2e-prod` (pas de bouton DEV ni de note de démo) |
 
 ## 3. Interface (règles des relecteurs)
@@ -94,8 +94,8 @@ Suites de tests citées :
 
 | Élément | Statut | Commentaire |
 |---|---|---|
-| Illustrations finales (symboles, fonds, interface, effets) | **À FAIRE** | textures procédurales provisoires ; cahier des charges dans `ASSET_MANIFEST.md` |
-| Musique et effets sonores finaux | **À FAIRE** | synthèse WebAudio provisoire (`lib/audio.ts`) ; cahier des charges dans `ASSET_MANIFEST.md` |
+| Illustrations (symboles, fonds, interface, effets) | **HUMAIN** | pack intégré et optimisé (`ASSET_MANIFEST.md` § 15) ; contrôle qualité artistique (§ 13 : non-ressemblance, reprise, traçabilité) et reprise des défauts relevés (§ 15.4) à faire |
+| Musique et effets sonores finaux | **À FAIRE** | le pack d'assets n'en contient pas ; synthèse WebAudio provisoire (`lib/audio.ts`) ; briefs dans `ASSET_MANIFEST.md` § 12 |
 | Tuile 3:4 (408×546) et visuel 16:9 (640×360) dans l'éditeur Studio | **À FAIRE** | prompts prêts dans `ASSET_MANIFEST.md` |
 | Exécution du prompt « AI review » officiel avant soumission | **À FAIRE** | à lancer sur la version candidate |
 | Tests sur appareils réels (iOS Safari, Android Chrome, tablettes) | **À FAIRE** | seuls des navigateurs émulés ont été testés |

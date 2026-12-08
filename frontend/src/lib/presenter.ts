@@ -32,21 +32,21 @@ export function createPresenter(
     async tumble(removed: Pos[], after: Board, origin: number[][]) {
       await renderer.tumble(removed, after, origin);
     },
-    async morph(cells, after, color) {
-      await renderer.morph(cells, after, color);
+    async morph(cells, after, color, fx) {
+      await renderer.morph(cells, after, color, fx);
     },
-    async pulse(cells, color) {
-      await renderer.pulse(cells, color);
+    async pulse(cells, color, fx) {
+      await renderer.pulse(cells, color, fx);
     },
     async announce(title, detail, tone) {
       const id = ui.showBanner(title, detail, tone);
-      await hold(tone === 'bonus' ? 1400 : 900);
+      await hold(tone === 'bonus' || tone === 'end' ? 1400 : 900);
       ui.hideBanner(id);
     },
     async levelChange(level) {
       ui.level = level;
       audio.music(level);
-      await renderer.wash(THEMES[level]?.accent ?? 0xffffff);
+      await Promise.all([renderer.wash(THEMES[level]?.accent ?? 0xffffff), renderer.portal(level)]);
       renderer.setTheme(level);
     },
     crate(ev: EventOf<'crateOpen'>) {

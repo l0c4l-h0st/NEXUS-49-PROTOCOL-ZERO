@@ -68,5 +68,39 @@ button:focus-visible, [tabindex]:focus-visible, input:focus-visible, select:focu
 .btn.primary { border-color: var(--lime); color: var(--lime); }
 .btn.danger { border-color: var(--scarlet); color: var(--scarlet); }
 
+/* Illustrated button plates (src/assets/art/ui, 9-slice: the plate stretches, the corners keep their shape).
+   The CSS rules above stay as the fallback if an image is missing. */
+.btn {
+  border-image: url('./assets/art/ui/btn_secondary_idle.webp') 30 fill / 8px stretch;
+  background: rgba(10, 14, 26, 0.6);
+}
+.btn:hover:not(:disabled) { border-image-source: url('./assets/art/ui/btn_secondary_hover.webp'); }
+.btn:active:not(:disabled), .btn[aria-pressed='true'], .btn[aria-checked='true'] { border-image-source: url('./assets/art/ui/btn_secondary_pressed.webp'); }
+.btn:disabled { border-image-source: url('./assets/art/ui/btn_secondary_disabled.webp'); }
+.btn.primary { border-image-source: url('./assets/art/ui/btn_primary_idle.webp'); color: var(--white); }
+.btn.primary:hover:not(:disabled) { border-image-source: url('./assets/art/ui/btn_primary_hover.webp'); }
+.btn.primary:active:not(:disabled) { border-image-source: url('./assets/art/ui/btn_primary_pressed.webp'); }
+.btn.primary:disabled { border-image-source: url('./assets/art/ui/btn_primary_disabled.webp'); }
+
+/* square icon buttons: hexagonal plate */
+.btn.icon {
+  border-image: none;
+  border: none;
+  background: url('./assets/art/ui/btn_icon_idle.webp') center / contain no-repeat;
+  width: 2.6em;
+  height: 2.6em;
+  padding: 0;
+}
+.btn.icon:hover:not(:disabled) { background-image: url('./assets/art/ui/btn_icon_hover.webp'); box-shadow: none; }
+.btn.icon:active:not(:disabled), .btn.icon[aria-pressed='true'] { background-image: url('./assets/art/ui/btn_icon_pressed.webp'); }
+.btn.icon:disabled { background-image: url('./assets/art/ui/btn_icon_disabled.webp'); }
+
+/* holographic panel plate (side panels) */
+.holo {
+  border: 1px solid transparent;
+  border-image: url('./assets/art/ui/panel_holo.webp') 24 fill / 10px stretch;
+  background: rgba(6, 10, 20, 0.55);
+}
+
 .label { font-size: 0.68rem; letter-spacing: 0.14em; color: var(--muted); text-transform: uppercase; }
 .value { font-family: var(--font-display); font-weight: 700; font-size: 1rem; }

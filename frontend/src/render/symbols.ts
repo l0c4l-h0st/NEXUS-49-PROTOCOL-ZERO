@@ -1,11 +1,13 @@
 /**
- * Procedural symbol art (prototype). Each token is drawn once with Pixi vector
- * graphics and cached as a texture. Final illustrated art replaces these
- * drawings 1:1 (same names) - see ASSET_MANIFEST.md.
+ * Symbol textures. The illustrated art (art.ts, one atlas frame per symbol)
+ * is used when it is loaded; numbers and the WILD label are written by the
+ * game over it. The procedural vector drawings below stay as the fallback
+ * (and are what unit tests and a failed load show).
  */
-import { Container, Graphics, Text, type Renderer, type Texture } from 'pixi.js';
+import { Container, Graphics, Rectangle, Sprite, Text, type Renderer, type Texture } from 'pixi.js';
 import { C } from './palette';
 import { parseToken } from '../lib/game/board';
+import { ATLAS_CELL, type SymbolArt } from './art';
 
 // Names and objects from the game brief (section 7); colours follow ASSET_MANIFEST.md section 5.
 export const SYMBOL_INFO: Record<string, { name: string; color: number }> = {
@@ -210,33 +212,89 @@ function drawSpecial(root: Container, g: Graphics, sym: string, value: number) {
   }
 }
 
+const WILDS = new Set(['W', 'MW', 'EW', 'SW', 'DW']);
+const A = ATLAS_CELL; // illustrated texture size (px)
+
+/** Text drawn by the game over the illustrated art (the images carry no text). */
+function artLabel(text: string, size: number, color: number, y: number) {
+  const t = new Text({
+    text,
+    style: {
+      fontFamily: 'Orbitron, sans-serif',
+      fontSize: size,
+      fontWeight: '900',
+      fill: color,
+      stroke: { color: 0x05070d, width: Math.max(4, size / 4.5), join: 'round' },
+      align: 'center',
+    },
+  });
+  t.anchor.set(0.5);
+  t.position.set(A / 2, y);
+  return t;
+}
+
+export type SymbolVariant = 'base' | 'pz';
+
 export class SymbolTextures {
   private cache = new Map<string, Texture>();
+  private owned = new Set<Texture>();
+  /** Illustrated art (null: procedural drawings). */
+  art: SymbolArt | null = null;
+  variant: SymbolVariant = 'base';
   constructor(private renderer: Renderer) {}
 
+  /** Size in pixels of the textures returned by get(). */
+  get size() {
+    return this.art ? A : S;
+  }
+
+  /** Win glow mask of a token's symbol (additive), or null. */
+  emissive(tok: string): Texture | null {
+    return this.art?.emissive?.get(parseToken(tok).s) ?? null;
+  }
+
   get(tok: string): Texture {
-    let t = this.cache.get(tok);
+    const pz = this.variant === 'pz' && !!this.art?.pz;
+    const key = `${pz ? 'pz' : this.art ? 'art' : 'vec'}|${tok}`;
+    let t = this.cache.get(key);
     if (t) return t;
     const { s, v } = parseToken(tok);
-    const root = new Container();
-    const g = new Graphics();
-    root.addChild(g);
-    if (s.startsWith('L')) drawLow(g, s, SYMBOL_INFO[s].color);
-    else if (s.startsWith('H')) drawHigh(g, s, SYMBOL_INFO[s].color);
-    else if (SYMBOL_INFO[s]) drawSpecial(root, g, s, v);
-    else root.addChild(label(s, 24, C.white));
-    // transparent frame so every texture is exactly S x S
-    g.rect(0, 0, S, S).fill({ color: 0, alpha: 0.001 });
-    t = this.renderer.generateTexture({ target: root, resolution: 1 });
-    root.destroy({ children: true });
-    this.cache.set(tok, t);
+    const frame = (pz ? this.art?.pz : this.art?.base)?.get(s);
+    if (frame) {
+      if (!WILDS.has(s) && s !== 'MC') {
+        this.cache.set(key, frame); // plain symbol: the atlas frame itself
+        return frame;
+      }
+      const root = new Container();
+      const sp = new Sprite(frame);
+      root.addChild(sp);
+      if (s === 'MW') root.addChild(artLabel(`×${v}`, v >= 100 ? 54 : 66, C.white, A / 2));
+      if (s === 'MC') root.addChild(artLabel(`×${v}`, v >= 100 ? 56 : 70, C.white, A / 2));
+      if (s === 'SW') root.addChild(artLabel(`${v}`, 46, pz ? C.scarlet : C.cyan, A * 0.24));
+      if (WILDS.has(s)) root.addChild(artLabel('WILD', 34, C.white, A - 30));
+      t = this.renderer.generateTexture({ target: root, resolution: 1, frame: new Rectangle(0, 0, A, A) });
+      root.destroy({ children: true });
+    } else {
+      const root = new Container();
+      const g = new Graphics();
+      root.addChild(g);
+      if (s.startsWith('L')) drawLow(g, s, SYMBOL_INFO[s].color);
+      else if (s.startsWith('H')) drawHigh(g, s, SYMBOL_INFO[s].color);
+      else if (SYMBOL_INFO[s]) drawSpecial(root, g, s, v);
+      else root.addChild(label(s, 24, C.white));
+      // transparent frame so every texture is exactly S x S
+      g.rect(0, 0, S, S).fill({ color: 0, alpha: 0.001 });
+      t = this.renderer.generateTexture({ target: root, resolution: 1 });
+      root.destroy({ children: true });
+    }
+    this.owned.add(t);
+    this.cache.set(key, t);
     return t;
   }
 
   destroy() {
-    for (const t of this.cache.values()) t.destroy(true);
+    for (const t of this.owned) t.destroy(true);
+    this.owned.clear();
     this.cache.clear();
   }
 }
-
-export const TEXTURE_SIZE = S;

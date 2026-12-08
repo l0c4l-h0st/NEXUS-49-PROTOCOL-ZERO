@@ -11,18 +11,27 @@
 | Moteur mathématique | clusters déterministes, cascades, 5 wilds, cœurs d'énergie et de multiplicateur, événements système, 4 niveaux de bonus, caisses chiffrées, plafond de 100 000× sur le tour |
 | Publication | 9 modes générés par le Math SDK officiel (100 000 livres chacun), RTP exact de 96,699 %, tests RGS du SDK 6/6, 900 000 livres rejoués par un vérificateur indépendant |
 | Front-end | Svelte 5 + PixiJS 8, client RGS complet (authenticate, play, event, end-round, replay), reprise, juridictions, mode social, devises, anglais et français, accessibilité |
+| Illustrations | pack d'assets intégré : 91 fichiers WebP optimisés (3,3 Mo) dans `frontend/src/assets/art/`, régénérables par `scripts/import_assets.py` (`ASSET_MANIFEST.md` § 15) |
 | Démo locale | build séparé, crédits fictifs, tirages dans des livres réellement publiés, panneau DEV absent de la production |
-| Tests | 46 tests Python, 49 tests Vitest, suite Playwright (démo, production contre un RGS simulé, mobile, 8 tailles d'écran, popout) |
+| Tests | 46 tests Python, 55 tests Vitest, suite Playwright (démo, production contre un RGS simulé, mobile, 8 tailles d'écran, popout) |
 | Documentation | analyse des docs officielles, game design, spécification mathématique, rapport mathématique généré, architecture, conformité, direction artistique |
 
 ## 2. Limites connues
 
 ### Graphismes et son
-* **Les illustrations sont des placeholders procéduraux** (formes vectorielles dessinées par
-  Pixi). Elles respectent la palette et la lisibilité, mais ne sont pas au niveau d'un jeu
-  publié. Les relecteurs refusent souvent les visuels génériques : c'est le chantier n° 1.
-* **Le son est synthétisé** (Web Audio). Il sert de maquette de timing, pas de bande-son
-  finale.
+* **Les illustrations du pack sont intégrées**, mais leur **contrôle qualité humain** n'est
+  pas fait (`ASSET_MANIFEST.md` § 13) : non-ressemblance, reprise manuelle, traçabilité.
+  Les relecteurs refusent souvent les visuels génériques ; c'est à juger avant soumission.
+* **Défauts du pack** (`ASSET_MANIFEST.md` § 15.4) :
+  - l'objectif du DRONE WILD est posé sur un carré blanc (corrigé à l'import, le master reste
+    à reprendre) ;
+  - L1 n'a que 5 broches par côté au lieu de 6 ;
+  - certains décors ont une zone réservée en rectangle à bords francs (adoucie à l'import) ;
+  - les plaques de fin de bonus sont presque invisibles.
+* **Le pack ne contient aucun son** : musique et effets restent synthétisés (Web Audio),
+  maquette de timing et non bande-son finale. C'est désormais le chantier n° 1.
+* Des éléments du pack ne sont pas encore branchés : parallaxe des décors, balayages,
+  distorsions, pluie (`ASSET_MANIFEST.md` § 15.3).
 * Les polices (Orbitron, Share Tech Mono) sont des polices libres répandues ; une police
   d'affichage propre au jeu est recommandée.
 
@@ -52,8 +61,10 @@
   appareil réel** (iOS Safari, Android, tablettes), ni sous Firefox ou WebKit.
 * Deux langues seulement (anglais, français). Le mode social force l'anglais, comme le
   demande la documentation.
-* La taille du bundle de démo (≈ 2,9 Mo avec les paquets de livres) ne concerne pas la
-  production (≈ 840 Ko, sans ressource externe).
+* Poids : la production fait ≈ 4,1 Mo (dont 3,1 Mo d'illustrations), sans ressource
+  externe. Au démarrage, ≈ 1,7 Mo sont chargés en paysage ; les décors des bonus suivent en
+  tâche de fond. Les décors de PROTOCOL ZERO et son atlas ne sont chargés qu'à l'entrée dans
+  ce niveau. Le build de démo (≈ 6 Mo) ajoute les paquets de livres.
 
 ### Intégration Stake Engine
 * Le client a été testé contre un **RGS simulé** construit d'après la documentation, pas
@@ -72,14 +83,14 @@
    Firefox et WebKit, tester sur 2 téléphones et 1 tablette réels.
 4. Exécuter le prompt « AI review » et traiter ses retours.
 
-### Phase 2 — Production artistique
-1. Produire la **planche de référence** de `ASSET_MANIFEST.md` § 4 et la faire valider, puis
-   les assets dans l'ordre du § 14 (symboles, décor de base et interface, décors des bonus,
-   variantes PROTOCOL ZERO, effets, identité) ; brancher les textures en remplacement 1:1
-   des placeholders.
-2. Composer la musique par niveau et masteriser les effets sonores.
-3. Créer la tuile 3:4 et le visuel 16:9 dans l'éditeur Studio.
-4. Revue de cohérence graphique (captures automatiques des 8 tailles d'écran).
+### Phase 2 — Finition artistique
+1. Contrôle qualité humain du pack intégré (`ASSET_MANIFEST.md` § 13).
+2. Reprise des masters défectueux (§ 15.4), puis `scripts/import_assets.py` pour régénérer.
+3. Composer la musique par niveau et masteriser les effets sonores ; les brancher dans
+   `frontend/src/lib/audio.ts`.
+4. Brancher, si voulu, les effets restants du pack (§ 15.3).
+5. Déposer la tuile 3:4 et le visuel 16:9 dans l'éditeur Studio.
+6. Revue de cohérence graphique sur appareils réels.
 
 ### Phase 3 — Soumission
 1. Régénérer les livres à 1 000 000 par mode si retenu, régénérer le rapport

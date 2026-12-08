@@ -31,7 +31,7 @@
         disabled={busy || !game.modeAvailable(game.boost ? `${p}_boost` : p)}
         onclick={() => (game.profile = p)}
       >
-        {game.t(`profile.${p}`)}
+        <span class="vol" aria-hidden="true"></span>{game.t(`profile.${p}`)}
       </button>
     {/each}
   </div>
@@ -77,8 +77,22 @@
 </div>
 
 <style>
-  .panel { display: flex; flex-direction: column; gap: 8px; background: rgba(13, 20, 36, 0.85); border: 1px solid #1a2744; border-radius: 8px; padding: 10px; }
+  .panel {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background: rgba(6, 10, 20, 0.6);
+    border: 1px solid transparent;
+    border-image: url('../assets/art/ui/panel_holo.webp') 24 fill / 10px stretch;
+    padding: 10px;
+  }
   .profiles { display: flex; flex-direction: column; gap: 6px; }
+  .profile { justify-content: flex-start; }
+  /* volatility emblems */
+  .vol { flex: 0 0 auto; width: 1.9em; height: 1.9em; margin: -0.3em 0; background: center / contain no-repeat; }
+  .stable .vol { background-image: url('../assets/art/ui/volatility_stable.webp'); }
+  .dynamic .vol { background-image: url('../assets/art/ui/volatility_dynamic.webp'); }
+  .chaos .vol { background-image: url('../assets/art/ui/volatility_chaos.webp'); }
   .profile[aria-checked='true'] { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 40%, transparent); }
   .profile.chaos[aria-checked='true'] { border-color: var(--magenta); color: var(--magenta); }
   .profile.stable[aria-checked='true'] { border-color: var(--lime); color: var(--lime); }
@@ -98,6 +112,7 @@
     .panel { padding: 5px; gap: 4px; }
     .profiles { gap: 3px; }
     .profile, .features { font-size: 0.6rem; padding: 0.35em 0.3em; }
+    .vol { width: 1.4em; height: 1.4em; }
     .boost { font-size: 0.62rem; gap: 4px; }
     .boost input { width: 14px; height: 14px; }
     .desc, .stat, .label { display: none; }
