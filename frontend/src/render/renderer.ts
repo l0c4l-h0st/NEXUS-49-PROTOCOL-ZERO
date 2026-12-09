@@ -12,7 +12,7 @@ import { parseToken, token } from '../lib/game/board';
 import type { ClusterWin, Pos } from '../lib/game/events';
 import { C, THEMES, type LevelTheme } from './palette';
 import { SYMBOL_INFO, SymbolTextures } from './symbols';
-import { loadCoreArt, loadFxArt, loadPzSymbols, type ArtLevel, type BoardArt, type FxArt } from './art';
+import { loadCoreArt, loadFxArt, loadPzSymbols, type ArtLevel, type FxArt } from './art';
 import { loopLength, outlineLoops, partialLoop, roundedLoop, type Pt } from './outline';
 
 export interface Motion {
@@ -46,17 +46,16 @@ export interface BoardHooks {
 /** Drop timings (ms, before the speed setting). */
 const DROP = { stagger: 70, fall: 360, bounce: 150, tenseGap: 300, tenseFall: 640 };
 
-// grid_frame_*.webp: the transparent opening spans 62..961 of 1024 px
-const FRAME_IN = 62 / 1024;
-const FRAME_OPEN = (961 - 62) / 1024;
+const chamfer = (x: number, y: number, w: number, h: number, d: number) => [
+  x + d, y, x + w - d, y, x + w, y + d, x + w, y + h - d,
+  x + w - d, y + h, x + d, y + h, x, y + h - d, x, y + d,
+];
 
 export class GridRenderer {
   app = new Application();
   private textures!: SymbolTextures;
   private stage = new Container();
   private bg = new Graphics();
-  private cellLayer = new Container();
-  private frame = new Sprite();
   private gridLayer = new Container();
   /** Clips the symbols to the grid: new symbols drop in from behind the frame's top edge. */
   private gridMask = new Graphics();
@@ -65,7 +64,6 @@ export class GridRenderer {
   private under = new Container();
   private textLayer = new Container();
   private sprites: Sprite[][] = [];
-  private cellSprites: Sprite[] = [];
   private toks: string[][] = [];
   private cols = 7;
   private rows = 7;
@@ -74,7 +72,6 @@ export class GridRenderer {
   private oy = 0;
   private level = 'base';
   private theme: LevelTheme = THEMES.base;
-  private boardArt: BoardArt | null = null;
   private fxArt: FxArt | null = null;
   private mipmaps = false;
   private pzLoading: Promise<void> | null = null;
@@ -103,12 +100,8 @@ export class GridRenderer {
     // NPOT atlases can only be mipmapped on WebGL 2
     this.mipmaps = (this.app.renderer as unknown as { context?: { webGLVersion?: number } }).context?.webGLVersion === 2;
     const core = await loadCoreArt(this.mipmaps).catch(() => null);
-    if (core) {
-      this.textures.art = core.symbols;
-      this.boardArt = core.board;
-    }
-    this.frame.visible = false;
-    this.stage.addChild(this.bg, this.cellLayer, this.frame, this.under, this.gridLayer, this.gridMask, this.fx, this.textLayer);
+    if (core) this.textures.art = core;
+    this.stage.addChild(this.bg, this.under, this.gridLayer, this.gridMask, this.fx, this.textLayer);
     this.gridLayer.mask = this.gridMask;
     this.app.stage.addChild(this.stage);
     // Pixi's resizeTo only follows window resizes; the stage also changes size
@@ -166,18 +159,12 @@ export class GridRenderer {
   }
 
   // ------------------------------------------------------------------ layout
-  private get framed() {
-    return !!this.boardArt?.frames[this.level as ArtLevel];
-  }
-
   private layout() {
     if (!this.ready || !this.host) return;
     const w = this.app.screen.width;
     const h = this.app.screen.height;
-    const pad = Math.max(8, Math.min(w, h) * 0.03);
-    // the illustrated frame needs room around the grid
-    const k = this.framed ? 1 / FRAME_OPEN : 1;
-    this.cell = Math.floor(Math.min((w - 2 * pad) / (this.cols * k), (h - 2 * pad) / (this.rows * k)));
+    const pad = Math.max(10, Math.min(w, h) * .034);
+    this.cell = Math.max(1, Math.floor(Math.min((w - 2 * pad) / this.cols, (h - 2 * pad) / this.rows)));
     this.ox = Math.round((w - this.cell * this.cols) / 2);
     this.oy = Math.round((h - this.cell * this.rows) / 2);
     this.drawBackground();
@@ -188,50 +175,40 @@ export class GridRenderer {
   private drawBackground() {
     const g = this.bg;
     const t = this.theme;
-    g.clear();
     const x0 = this.ox, y0 = this.oy, s = this.cell;
     const gw = s * this.cols, gh = s * this.rows;
-    const art = this.boardArt;
-    const frameTex = art?.frames[this.level as ArtLevel];
-    // dark backing so the symbols read on any background
-    g.roundRect(x0 - 6, y0 - 6, gw + 12, gh + 12, 10).fill({ color: t.bg, alpha: art ? 0.72 : 1 });
-    if (!art) {
-      g.rect(0, 0, this.app.screen.width, this.app.screen.height).fill({ color: t.bg });
-      g.roundRect(x0 - 6, y0 - 6, gw + 12, gh + 12, 10)
-        .fill({ color: 0x000000, alpha: 0.35 })
-        .stroke({ color: t.accent, width: 2, alpha: 0.8 });
+    const rim = Math.max(7, Math.min(17, s * .22));
+    const mono = this.level === 'protocol';
+    const casing = mono ? 0x171719 : 0x172236;
+    const facet = mono ? 0x39393b : 0x334663;
+    const outer = chamfer(x0 - rim, y0 - rim, gw + rim * 2, gh + rim * 2, rim);
+
+    g.clear();
+    g.poly(chamfer(x0 - rim - 3, y0 - rim + 3, gw + rim * 2 + 6, gh + rim * 2 + 4, rim + 3))
+      .fill({ color: 0x000000, alpha: .8 });
+    g.poly(outer).fill(casing).stroke({ color: facet, width: 1.5 });
+    g.poly(chamfer(x0 - rim + 4, y0 - rim + 4, gw + rim * 2 - 8, gh + rim * 2 - 8, rim - 3))
+      .fill({ color: t.bg }).stroke({ color: 0x000000, width: 2.5 });
+    g.poly(chamfer(x0 - 3, y0 - 3, gw + 6, gh + 6, 5))
+      .stroke({ color: t.accent, alpha: .56, width: 1 });
+    const cap = s * .55;
+    for (const [x, y, dx, dy] of [
+      [x0, y0, 1, 1], [x0 + gw, y0, -1, 1], [x0 + gw, y0 + gh, -1, -1], [x0, y0 + gh, 1, -1],
+    ]) {
+      g.moveTo(x + cap * dx, y - 4 * dy).lineTo(x + dx * 2, y - 4 * dy)
+        .lineTo(x - dx * 4, y + dy * 2).lineTo(x - dx * 4, y + cap * dy)
+        .stroke({ color: dy > 0 ? t.accent : t.accent2, alpha: .85, width: 2.5 });
     }
-    // cells
-    const n = this.cols * this.rows;
-    if (art?.cell) {
-      while (this.cellSprites.length < n) {
-        const sp = new Sprite(art.cell);
-        sp.anchor.set(0.5);
-        this.cellLayer.addChild(sp);
-        this.cellSprites.push(sp);
+
+    const gap = Math.min(2, s * .055);
+    for (let c = 0; c < this.cols; c++) {
+      for (let r = 0; r < this.rows; r++) {
+        const x = x0 + c * s + gap, y = y0 + r * s + gap;
+        const size = Math.max(1, s - 2 * gap);
+        g.roundRect(x, y, size, size, Math.min(6, s * .10))
+          .fill({ color: mono ? 0x101012 : c % 2 ? 0x131d30 : 0x161f33, alpha: .83 })
+          .stroke({ color: mono ? 0x555557 : 0x607a9c, alpha: .21, width: .75 });
       }
-      this.cellSprites.forEach((sp, i) => {
-        sp.visible = i < n;
-        if (i >= n) return;
-        const c = Math.floor(i / this.rows), r = i % this.rows;
-        sp.position.set(x0 + (c + 0.5) * s, y0 + (r + 0.5) * s);
-        sp.width = sp.height = s - 2;
-        sp.alpha = 0.85;
-      });
-    } else {
-      for (let c = 0; c <= this.cols; c++) g.moveTo(x0 + c * s, y0).lineTo(x0 + c * s, y0 + gh);
-      for (let r = 0; r <= this.rows; r++) g.moveTo(x0, y0 + r * s).lineTo(x0 + gw, y0 + r * s);
-      g.stroke({ color: t.grid, width: 1, alpha: 0.9 });
-    }
-    // frame
-    if (frameTex) {
-      this.frame.texture = frameTex;
-      this.frame.visible = true;
-      this.frame.width = gw / FRAME_OPEN;
-      this.frame.height = gh / FRAME_OPEN;
-      this.frame.position.set(x0 - this.frame.width * FRAME_IN, y0 - this.frame.height * FRAME_IN);
-    } else {
-      this.frame.visible = false;
     }
     // a little margin so the win pop of an edge symbol is not cut
     const m = Math.max(2, Math.round(s * 0.06));
@@ -255,7 +232,7 @@ export class GridRenderer {
   }
 
   private symScale() {
-    return (this.cell * 0.9) / this.textures.size;
+    return this.cell / this.textures.size;
   }
 
   private place(sp: Sprite, c: number, r: number) {
@@ -827,7 +804,30 @@ export class GridRenderer {
     sp.destroy();
   }
 
-  /** Short emphasis on some cells (scatters, cores...). */
+  /** Bracket the cores selected by the result before transferring their values. */
+  async chargeCores(cells: Pos[]) {
+    if (!this.ready || !cells.length || this.motion.skipping()) return;
+    const color = this.level === 'protocol' ? C.scarlet : 0xba91ff;
+    const field = new Graphics();
+    this.fx.addChild(field);
+    await this.tween(390, (t) => {
+      field.clear();
+      const progress = this.motion.reducedMotion ? 1 : ease(t);
+      for (const [c, r] of cells) {
+        const { x, y } = this.center(c, r);
+        const radius = this.cell * (.36 + .10 * progress);
+        for (let i = 0; i < 4; i++) {
+          const a = i * Math.PI / 2 + (1 - progress) * .46;
+          field.arc(x, y, radius, a - .38, a + .38)
+            .stroke({ color, width: Math.max(1.3, this.cell * .026), alpha: this.motion.reducedFlash ? .5 : .85 });
+        }
+      }
+      field.alpha = this.motion.reducedFlash ? .7 : Math.min(1, t * 4);
+    });
+    field.destroy();
+  }
+
+  /** Short emphasis on some cells (scatters, energy...). */
   async pulse(cells: Pos[], color: number, fx?: Fx) {
     if (!this.ready || !cells.length) return;
     const g = new Graphics();
@@ -866,12 +866,7 @@ export class GridRenderer {
     sixth?.destroy();
   }
 
-  /** The board's outer bounds: the illustrated frame when shown, else the grid. */
   private boardBounds() {
-    if (this.frame.visible) {
-      const f = this.frame;
-      return { x: f.x, y: f.y, w: f.width, h: f.height, r: f.width * 0.06 };
-    }
     return { x: this.ox - 6, y: this.oy - 6, w: this.cell * this.cols + 12, h: this.cell * this.rows + 12, r: 10 };
   }
 

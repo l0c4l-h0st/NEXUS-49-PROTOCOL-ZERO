@@ -122,14 +122,26 @@ describe('bonus cards and big wins', () => {
 
   it('only wins of 20x and more are celebrated', async () => {
     const p = createPresenter(motionRenderer, String, () => false);
-    await p.bigWin(1999);
+    await p.bigWin(1999, 100);
     expect(ui.bigWin).toBeNull();
     let done = false;
-    p.bigWin(2000).then(() => (done = true));
+    p.bigWin(2000, 100).then(() => (done = true));
     expect(ui.bigWin?.amount).toBe(2000);
     ui.bigWin!.resolve();
     await Promise.resolve();
     expect(done).toBe(true);
     expect(ui.bigWin).toBeNull();
+  });
+
+  it('uses the price of an OVERRIDE round for celebrations', async () => {
+    const p = createPresenter(motionRenderer, String, () => false);
+    for (const amount of [0, 3100, 5000, 99999]) {
+      await p.bigWin(amount, 5000);
+      expect(ui.bigWin).toBeNull();
+    }
+    const done = p.bigWin(100000, 5000);
+    expect(ui.bigWin).toMatchObject({ amount: 100000, price: 5000 });
+    ui.bigWin!.resolve();
+    await done;
   });
 });

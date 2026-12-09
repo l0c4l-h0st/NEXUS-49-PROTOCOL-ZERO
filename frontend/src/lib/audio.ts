@@ -7,6 +7,7 @@ export type Sfx =
   | 'spin'
   | 'land'
   | 'win'
+  | 'track'
   | 'bigwin'
   | 'tumble'
   | 'scatter'
@@ -89,6 +90,7 @@ export class AudioEngine {
       case 'spin': return this.tone(180, 0.25, 'sawtooth', 0.08, 2.5);
       case 'land': return this.tone(120, 0.07, 'triangle', 0.07);
       case 'tumble': return this.tone(320, 0.12, 'sine', 0.08, 0.5);
+      case 'track': return this.tone(270, 0.09, 'sine', 0.045);
       case 'win': {
         const base = 440 * Math.min(2, 1 + intensity * 0.1);
         [0, 4, 7].forEach((st, i) => this.tone(base * Math.pow(2, st / 12), 0.18, 'triangle', 0.1, 1, i * 0.05));

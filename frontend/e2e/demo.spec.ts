@@ -80,8 +80,8 @@ test('the welcome screen opens once and can be turned off', async ({ page }) => 
   await page.goto(`${DEMO}?local=1`);
   const welcome = page.getByTestId('welcome');
   await expect(welcome).toBeVisible({ timeout: 30_000 });
-  await expect(welcome).toContainText(`${GAME.maxWinX.toLocaleString('en-US')}×`);
   await expect(welcome).toContainText('MULTIPLIER CORES');
+  await expect(welcome.getByRole('link', { name: 'See an example' })).toHaveAttribute('href', /event=2577/);
   await welcome.getByRole('checkbox').check();
   await page.getByTestId('welcome-play').click();
   await expect(welcome).toHaveCount(0);
@@ -110,6 +110,30 @@ test('replay mode plays a recorded round without a session', async ({ page }) =>
   await page.getByTestId('replay-play').click();
   await expect(page.getByTestId('replay-again')).toBeVisible({ timeout: 90_000 });
   await expect(page.getByTestId('replay-win')).toContainText('€');
+});
+
+test('a below-cost OVERRIDE replay reports the net loss without any big win overlay', async ({ page }) => {
+  await page.addInitScript(() => {
+    new MutationObserver(() => {
+      if (document.querySelector('[data-testid="bigwin"]')) document.documentElement.dataset.celebrated = 'true';
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await page.goto(`${DEMO}?local=1&replay=true&game=nexus49&version=1&mode=override&event=106&amount=1000000&currency=DEMO`);
+  await page.getByTestId('replay-play').click();
+  await expect(page.getByTestId('replay-again')).toBeVisible({ timeout: 45_000 });
+  await expect(page.getByTestId('replay-win')).toHaveText('31.00 DEMO');
+  await expect(page.getByTestId('round-net')).toContainText('-19.00 DEMO');
+  await expect(page.locator('html')).not.toHaveAttribute('data-celebrated');
+});
+
+test('a recorded core activation shows the applied multiplier and exact returned amount @mobile', async ({ page }) => {
+  await page.goto(`${DEMO}?local=1&replay=true&game=nexus49&version=1&mode=dynamic&event=2577&amount=1000000&currency=DEMO`);
+  await page.getByTestId('replay-play').click();
+  await expect(page.getByTestId('replay-again')).toBeVisible({ timeout: 45_000 });
+  const equation = page.getByTestId('core-equation');
+  await expect(equation).toBeInViewport();
+  await expect(equation).toContainText(/0\.30 DEMO\s*×53\s*=\s*15\.90 DEMO/);
+  await expect(page.getByTestId('replay-win')).toHaveText('15.90 DEMO');
 });
 
 test('social mode uses no restricted wording', async ({ page }) => {

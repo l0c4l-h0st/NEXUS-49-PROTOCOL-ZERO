@@ -1,31 +1,15 @@
 <script lang="ts">
-  /**
-   * First screen of a session: the three things to know (multiplier cores,
-   * bonus levels, maximum win) and a PLAY button. "Don't show again" is kept
-   * in the local settings. Every number comes from the exported rules.
-   */
   import type { GameController } from '../lib/controller.svelte';
-  import { GAME } from '../lib/gameData';
-  import { LEVEL_TITLES } from '../lib/game/player.svelte';
-  import type { LevelKey } from '../lib/game/events';
   import { settings } from '../lib/settings.svelte';
   import { artUrl, atlasCss } from '../render/art';
-  import { CSS, THEMES } from '../render/palette';
+
   let { game, onclose }: { game: GameController; onclose: () => void } = $props();
   const t = $derived(game.t);
-
   const logo = artUrl('branding/logo_main.webp');
-  const plate = artUrl('ui/win_plate_cap.webp');
-  const levels: { n: number; l: LevelKey }[] = [
-    { n: 3, l: 'breach' },
-    { n: 4, l: 'overclock' },
-    { n: 5, l: 'collapse' },
-    { n: 6, l: 'protocol' },
-  ];
-  const mc = [...GAME.base.mcValues].sort((a, b) => a - b);
-  const shown = [mc[1] ?? mc[0], mc[Math.floor(mc.length / 2)], mc[mc.length - 1]];
-  const total = shown.reduce((a, b) => a + b, 0);
-  const max = GAME.maxWinX.toLocaleString('en-US');
+  const exampleReplay = $derived('?' + new URLSearchParams({
+    local: '1', lang: game.lang, social: game.social ? '1' : '0', replay: 'true', game: 'nexus49', version: '1',
+    mode: 'dynamic', event: '2577', amount: '1000000', currency: 'DEMO',
+  }));
   let hide = $state(!settings.data.welcome);
 
   function play() {
@@ -33,9 +17,11 @@
     settings.save();
     onclose();
   }
+
   function focusOnMount(node: HTMLElement) {
     node.focus();
   }
+
   function key(e: KeyboardEvent) {
     if (e.key === 'Escape') {
       e.stopPropagation();
@@ -46,45 +32,29 @@
 
 <div class="backdrop" role="presentation" onkeydown={key}>
   <div class="modal welcome" role="dialog" aria-modal="true" aria-label={t('app.title')} data-testid="welcome">
-    {#if logo}<img class="logo" src={logo} alt={t('app.title')} width="640" height="260" />{:else}<h2>{t('app.title')}</h2>{/if}
-    <p class="tag">{t('welcome.tag')}</p>
-
-    <div class="cards">
-      <section class="card cores">
-        <div class="art" aria-hidden="true">
-          {#each shown as v, i}
-            {#if i > 0}<span class="op">+</span>{/if}
-            <span class="sym" style={atlasCss('MC')}><b>×{v}</b></span>
-          {/each}
-          <span class="op">=</span>
-          <span class="total">×{total}</span>
-        </div>
-        <h3>{t('welcome.cores.t')}</h3>
-        <p>{t('welcome.cores.d')}</p>
-      </section>
-
-      <section class="card levels">
-        <div class="art ladder" aria-hidden="true">
-          {#each levels as k}
-            <div class="rung" style="--c: {CSS(THEMES[k.l]?.accent ?? 0xffffff)}">
-              <span class="keys">{#each Array(k.n) as _}<span class="key" style={atlasCss('SC')}></span>{/each}</span>
-              <span class="lv">{LEVEL_TITLES[k.l]}</span>
-            </div>
-          {/each}
-        </div>
-        <h3>{t('welcome.levels.t')}</h3>
-        <p>{t('welcome.levels.d')}</p>
-      </section>
-
-      <section class="card max" style={plate ? `--plate: url('${plate}')` : ''}>
-        <div class="art" aria-hidden="true"><strong>{max}×</strong></div>
-        <h3>{t('welcome.max.t', { x: max })}</h3>
-        <p>{t('welcome.max.d', { x: max })}</p>
-      </section>
+    <div class="intro">
+      {#if logo}<img class="logo" src={logo} alt={t('app.title')} width="640" height="260" />{:else}<h2>{t('app.title')}</h2>{/if}
+      <h3>{t('welcome.cores.t')}</h3>
+      <p>{t('welcome.cores.d')}</p>
+      <div class="actions">
+        <button class="btn primary play" data-testid="welcome-play" use:focusOnMount onclick={play}>{t('welcome.play')}</button>
+        {#if __DEMO__ && game.params.local}
+          <a class="example" href={exampleReplay}>{t('welcome.example')}</a>
+        {/if}
+      </div>
+      <label class="hide"><input type="checkbox" bind:checked={hide} /> {t('welcome.hide')}</label>
     </div>
 
-    <button class="btn primary play" data-testid="welcome-play" use:focusOnMount onclick={play}>{t('welcome.play')}</button>
-    <label class="hide"><input type="checkbox" bind:checked={hide} /> {t('welcome.hide')}</label>
+    <div class="diagram" aria-hidden="true">
+      <span class="nexus" style={atlasCss('H5')}></span>
+      <div class="sample">
+        <span class="token" style={atlasCss('MC')}><b>50</b></span>
+        <span class="op">+</span>
+        <span class="token" style={atlasCss('MC')}><b>3</b></span>
+        <span class="op">=</span>
+        <strong class="sum">×53</strong>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -95,78 +65,61 @@
     z-index: 120;
     display: grid;
     place-items: center;
-    padding: 12px;
-    background: radial-gradient(900px 500px at 50% 0%, rgba(0, 240, 255, 0.14), transparent), rgba(2, 4, 10, 0.86);
-    backdrop-filter: blur(4px);
+    padding: 10px;
+    background: #070a13bf;
+    backdrop-filter: blur(7px);
     overflow: auto;
   }
   .welcome {
-    width: min(96vw, 880px);
-    display: flex;
-    flex-direction: column;
+    width: min(94vw, 760px);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, .9fr);
+    gap: clamp(10px, 3vw, 32px);
     align-items: center;
-    gap: 10px;
-    padding: 18px 18px 14px;
-    border: 1px solid var(--accent);
-    border-radius: 14px;
-    background: linear-gradient(180deg, rgba(15, 24, 48, 0.96), rgba(8, 12, 24, 0.98));
-    box-shadow: 0 0 50px color-mix(in srgb, var(--accent) 30%, transparent);
-    animation: rise 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+    padding: clamp(13px, 3.2vw, 34px);
+    border: 1px solid #6b668e;
+    border-radius: 16px;
+    background: linear-gradient(140deg, #1d2740 0%, #13182b 55%, #1d1630 100%);
+    box-shadow: 0 34px 86px #000b, inset 0 1px #e6deff25;
+    animation: rise .34s cubic-bezier(.2,.8,.25,1) both;
   }
-  @keyframes rise { from { opacity: 0; transform: translateY(18px) scale(0.97); } }
-  .logo { width: min(420px, 70vw); height: auto; filter: drop-shadow(0 0 18px rgba(0, 240, 255, 0.35)); }
-  h2 { font-family: var(--font-display); letter-spacing: 0.14em; margin: 0; }
-  .tag { margin: 0; color: var(--muted); letter-spacing: 0.08em; font-size: 0.82rem; }
-  .cards { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-  .card {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    padding: 12px;
-    border: 1px solid #1d2a47;
-    border-radius: 10px;
-    background: rgba(6, 10, 20, 0.75);
-    text-align: center;
+  .intro { min-width: 0; }
+  .logo { display: block; width: min(220px, 82%); height: auto; margin: -5px 0 8px; }
+  h2 { font-family: var(--font-display); }
+  h3 { margin: 0; font: 900 clamp(1.05rem, 3vw, 2rem)/1.15 var(--font-display); letter-spacing: .03em; color: #e6d3ff; }
+  p { color: #d3ddf2; font-size: clamp(.85rem, 1.65vw, 1.04rem); line-height: 1.4; margin: 10px 0 17px; }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+  .actions .play {
+    padding: .8em 1.3em; border-image: none; border: 1px solid #efe3ff;
+    border-radius: 7px; color: #1b142b; font-weight: 900;
+    background: linear-gradient(145deg, #f3e8ff, #be97f0);
   }
-  .card h3 { margin: 6px 0 0; font-family: var(--font-display); font-size: 0.8rem; letter-spacing: 0.14em; }
-  .card p { margin: 0; font-size: 0.76rem; color: #c3d0e6; line-height: 1.35; }
-  .art { min-height: 86px; display: flex; align-items: center; justify-content: center; gap: 4px; }
-  .cores { border-color: color-mix(in srgb, var(--magenta) 65%, #1d2a47); background: radial-gradient(120% 120% at 50% 0%, rgba(255, 22, 143, 0.22), rgba(6, 10, 20, 0.85) 65%); }
-  .cores h3 { color: var(--magenta); }
-  .sym { position: relative; width: 48px; height: 48px; flex: 0 0 auto; }
-  .sym b { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--font-display); font-size: 0.72rem; color: var(--white); text-shadow: 0 0 4px #000, 0 0 2px #000; }
-  .op { color: var(--muted); }
-  .total { font-family: var(--font-display); font-weight: 900; font-size: 1.5rem; color: var(--magenta); text-shadow: 0 0 12px rgba(255, 22, 143, 0.7); }
-  .ladder { flex-direction: column; align-items: stretch; gap: 2px; }
-  .rung { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-  .keys { display: flex; gap: 1px; }
-  .key { width: 16px; height: 16px; }
-  .lv { font-family: var(--font-display); font-size: 0.58rem; letter-spacing: 0.08em; color: var(--c); white-space: nowrap; }
-  .levels h3 { color: var(--accent); }
-  .max .art { background: var(--plate, none) center / contain no-repeat; }
-  .max strong { font-family: var(--font-display); font-weight: 900; font-size: 1.7rem; color: var(--lime); text-shadow: 0 0 14px rgba(185, 255, 53, 0.55), 0 2px 2px #000; }
-  .max h3 { color: var(--lime); }
-  .play { min-width: 220px; font-size: 1.05rem; letter-spacing: 0.2em; padding: 0.7em 1.4em; margin-top: 4px; }
-  .hide { display: flex; align-items: center; gap: 6px; font-size: 0.72rem; color: var(--muted); cursor: pointer; }
-  @media (max-width: 700px), (orientation: portrait) {
-    .cards { grid-template-columns: 1fr; }
-    .card { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 10px; text-align: left; padding: 8px 10px; }
-    .card .art { grid-row: 1 / 3; min-height: 0; }
-    .card h3 { margin: 0; align-self: end; }
-    .sym { width: 30px; height: 30px; }
-    .sym b { font-size: 0.5rem; }
-    .total { font-size: 1rem; }
-    .op { display: none; }
-    .max strong { font-size: 1.1rem; }
-    .lv { display: none; }
-    .key { width: 12px; height: 12px; }
-    .logo { width: min(300px, 70vw); }
+  .example { color: #e1ccff; text-underline-offset: .25em; font-size: .89rem; }
+  .hide { display: flex; align-items: center; gap: 5px; margin-top: 12px; font-size: .75rem; color: #bac0d7; }
+  .diagram {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    aspect-ratio: 1.05; max-height: 350px; border-radius: 12px; overflow: hidden;
+    border: 1px solid #6c5498;
+    background: radial-gradient(ellipse at 50% 33%, #624a8e90, #231c41 52%, #100e20 88%);
   }
-  @media (max-height: 520px) and (orientation: landscape) {
-    .welcome { padding: 10px; gap: 6px; }
-    .logo { width: 240px; }
-    .art { min-height: 56px; }
-    .card p { font-size: 0.68rem; }
+  .nexus { width: min(61%, 190px); aspect-ratio: 1; filter: drop-shadow(0 7px 10px #0e0a1c); }
+  .sample { display: flex; justify-content: center; align-items: center; gap: clamp(3px, 1vw, 12px); width: 100%; }
+  .token { position: relative; width: min(17%, 47px); aspect-ratio: 1; display: grid; place-items: center; font: 500 .85rem var(--font-mono); }
+  .token b { position: relative; color: #fff; }
+  .op { color: #b7a9cd; }
+  .sum { font: 900 clamp(.92rem, 2.7vw, 1.5rem) var(--font-display); color: #e9cfff; }
+  @keyframes rise { from { opacity: 0; transform: translateY(9px); } }
+  @media (max-width: 520px) {
+    .welcome { display: flex; flex-direction: column-reverse; gap: 10px; align-items: stretch; }
+    .diagram { width: 100%; aspect-ratio: 1.85; max-height: 190px; }
+    .nexus { width: min(31%, 104px); }
+    .logo { display: none; }
+    .actions .play { min-height: 40px; }
   }
-  @media (prefers-reduced-motion: reduce) { .welcome { animation: none; } }
+  @media (max-height: 440px) and (orientation: landscape) {
+    .diagram { max-height: 170px; }
+    .logo { display: none; }
+    p { margin: 5px 0 8px; }
+    .hide { margin-top: 6px; }
+  }
 </style>

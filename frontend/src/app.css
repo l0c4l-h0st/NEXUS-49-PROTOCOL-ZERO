@@ -9,7 +9,8 @@
   --orange: #ff7a18;
   --white: #e8f4ff;
   --scarlet: #ff1f3d;
-  --muted: #7d8ba6;
+  --muted: #a4afc4;
+  --edge: #9eb4d132;
   --accent: var(--cyan);
   --accent-2: var(--violet);
   --font-display: 'Orbitron', system-ui, sans-serif;
@@ -105,6 +106,11 @@ button:focus-visible, [tabindex]:focus-visible, input:focus-visible, select:focu
 .label { font-size: 0.68rem; letter-spacing: 0.14em; color: var(--muted); text-transform: uppercase; }
 .value { font-family: var(--font-display); font-weight: 700; font-size: 1rem; }
 
+.shell.still *, .shell.still *::before, .shell.still *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
 /* win amounts flying from the board to the WIN counter (lib/presenter.ts) */
 .fx-layer { position: fixed; inset: 0; pointer-events: none; z-index: 40; overflow: hidden; }
 .win-chip {
@@ -125,5 +131,15 @@ button:focus-visible, [tabindex]:focus-visible, input:focus-visible, select:focu
 }
 .win-chip small { font-size: 0.7em; color: var(--chip, var(--lime)); }
 /* MULTIPLIER CORE values flying to the spin multiplier meter, then onto WIN */
-.win-chip.core { --chip: var(--magenta); color: var(--magenta); }
-.win-chip.core.total { color: var(--white); background: rgba(40, 0, 22, 0.94); box-shadow: 0 0 26px var(--magenta); }
+.win-chip.core {
+  --chip: var(--core-tone);
+  color: #fff;
+  border: 1px solid var(--core-tone);
+  background: linear-gradient(150deg, #3a2b58, #161026);
+  box-shadow: 0 0 13px color-mix(in srgb, var(--core-tone) 30%, transparent);
+  font-variant-numeric: tabular-nums;
+}
+.win-chip.core.total { background: #151d35; }
+.shell.protocol .win-chip.core { background: linear-gradient(150deg, #472126, #1a1012); }
+.shell.protocol .win-chip.core.total { background: #26171a; }
+.shell.low-flash .win-chip { box-shadow: none; }

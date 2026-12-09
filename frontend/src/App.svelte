@@ -16,6 +16,7 @@
   import { ART_LEVELS, artUrl, backgroundUrl } from './render/art';
   import TopBar from './components/TopBar.svelte';
   import Hud from './components/Hud.svelte';
+  import CoreConsole from './components/CoreConsole.svelte';
   import Controls from './components/Controls.svelte';
   import ProfilePanel from './components/ProfilePanel.svelte';
   import Banner from './components/Banner.svelte';
@@ -151,11 +152,16 @@
   class="shell"
   data-phase={game?.phase ?? 'loading'}
   data-rounds={game?.rounds ?? 0}
+  class:still={settings.data.reducedMotion}
+  class:low-flash={settings.data.reducedFlash}
   class:protocol={ui.level === 'protocol'}
   style="--accent: {CSS(theme.accent)}; --accent-2: {CSS(theme.accent2)};{bg ? ` --bg-art: url('${bg}');` : ''}"
 >
   {#if game && game.params.local && !game.params.replay}
-    <div class="demo-banner" role="note">{game.t('demo.banner')}</div>
+    <div class="demo-strip">
+      <div class="demo-banner" role="note">{game.t('demo.banner')}</div>
+      {#if DevPanel && demoTransport}<DevPanel {game} transport={demoTransport} />{/if}
+    </div>
   {/if}
 
   <TopBar {game} />
@@ -166,20 +172,23 @@
       <aside class="side left"><ProfilePanel {game} /></aside>
     {/if}
     <section class="stage-wrap" aria-label="Game board">
-      <div class="stage" bind:this={stageEl}></div>
-      <Banner />
-      {#if game}
-        <CrateOverlay {game} />
-        <BonusCard {game} />
-        <BigWin {game} />
-      {/if}
-      {#if !game || game.phase === 'loading'}
-        <div class="boot" role="status" style={loadingArt ? `background-image: url('${loadingArt}')` : ''}>
-          <span>{game?.t('loading') ?? 'BOOTING NEXUS TERMINAL…'}</span>
-        </div>
-      {/if}
+      <div class="board-wrap">
+        <div class="stage" bind:this={stageEl}></div>
+        <Banner />
+        {#if game}
+          <CrateOverlay {game} />
+          <BonusCard {game} />
+          <BigWin {game} />
+        {/if}
+        {#if !game || game.phase === 'loading'}
+          <div class="boot" role="status" style={loadingArt ? `background-image: url('${loadingArt}')` : ''}>
+            <span>{game?.t('loading') ?? 'BOOTING NEXUS TERMINAL…'}</span>
+          </div>
+        {/if}
+      </div>
+      {#if game}<CoreConsole {game} />{/if}
     </section>
-    {#if game}
+    {#if game?.player.view.inBonus}
       <aside class="side right"><Hud {game} /></aside>
     {/if}
   </main>
@@ -208,53 +217,67 @@
     {#if ui.panel === 'rules'}<RulesPanel {game} />{/if}
     {#if ui.panel === 'settings'}<SettingsPanel {game} />{/if}
     {#if ui.panel === 'features'}<FeatureMenu {game} />{/if}
-    {#if DevPanel && demoTransport}
-      <DevPanel {game} transport={demoTransport} />
-    {/if}
   {/if}
 </div>
 
 <style>
   .shell {
+    --core-tone: #d3b3ff;
     height: 100%;
     display: grid;
-    grid-template-rows: auto auto auto 1fr auto; /* demo banner, top bar, session info, main, controls */
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto;
     background:
-      radial-gradient(1200px 600px at 50% -10%, color-mix(in srgb, var(--accent) 18%, transparent), transparent),
+      linear-gradient(180deg, #090e19cc, #0b11195a 35%, #090e1980 68%, #090e19),
+      radial-gradient(ellipse at 50% 45%, transparent 25%, #06091480),
       var(--bg-art, none) center / cover no-repeat,
       var(--night);
     transition: background-color 0.6s;
   }
   .shell.protocol {
+    --core-tone: #ffa8b6;
     background:
-      radial-gradient(900px 500px at 50% 0%, rgba(255, 31, 61, 0.2), transparent),
+      radial-gradient(ellipse at 50% 45%, transparent 28%, #000b),
       var(--bg-art, none) center / cover no-repeat,
       #000;
   }
-  .demo-banner {
+  .demo-strip {
     grid-row: 1;
-    font-size: 0.7rem;
-    text-align: center;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
     padding: 3px 8px;
-    background: repeating-linear-gradient(45deg, #2a2200, #2a2200 10px, #3a3000 10px, #3a3000 20px);
-    color: #ffe680;
-    letter-spacing: 0.05em;
+    background: #151623;
+    border-bottom: 1px solid #d5ab5130;
+    z-index: 20;
+  }
+  .demo-banner {
+    color: #dac698;
+    line-height: 1.14;
+    font-size: .68rem;
+    text-align: center;
   }
   .main {
     grid-row: 4;
     min-height: 0;
+    width: min(100%, 1460px);
+    margin-inline: auto;
     display: grid;
-    grid-template-columns: minmax(180px, 230px) 1fr minmax(180px, 230px);
-    gap: 10px;
-    padding: 8px 10px;
+    grid-template-columns: clamp(150px, 17vw, 224px) minmax(0, 1fr) clamp(150px, 17vw, 224px);
+    gap: clamp(8px, 1.7vw, 24px);
+    padding: 9px clamp(8px, 2.2vw, 32px);
   }
   .stage-wrap {
     grid-column: 2;
     grid-row: 1;
-    position: relative;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 4px;
     min-height: 0;
     min-width: 0;
   }
+  .board-wrap { position: relative; min-width: 0; min-height: 0; }
   .side.left {
     grid-column: 1;
     grid-row: 1;
@@ -269,7 +292,11 @@
   }
   .side {
     min-height: 0;
+    align-self: start;
+    max-height: 100%;
+    margin-top: clamp(0px, 3.2vh, 30px);
     overflow: auto;
+    scrollbar-width: thin;
   }
   .boot {
     position: absolute;
@@ -311,9 +338,10 @@
     .main {
       grid-template-columns: 1fr;
       grid-template-rows: auto 1fr auto;
-      padding: 4px;
-      gap: 4px;
+      padding: 5px 6px;
+      gap: 3px;
     }
+    .side { margin-top: 0; align-self: stretch; }
     .side.left {
       grid-column: 1;
       grid-row: 1;
@@ -330,10 +358,11 @@
   /* small landscape screens and popout views: narrow side columns */
   @media (orientation: landscape) and (max-width: 900px), (orientation: landscape) and (max-height: 520px) {
     .main {
-      grid-template-columns: minmax(96px, 150px) 1fr minmax(96px, 150px);
+      grid-template-columns: clamp(96px, 20vw, 142px) minmax(0, 1fr) clamp(96px, 20vw, 142px);
       padding: 4px;
-      gap: 4px;
+      gap: 5px;
     }
+    .side { margin-top: 2px; }
     .demo-banner {
       white-space: nowrap;
       overflow: hidden;

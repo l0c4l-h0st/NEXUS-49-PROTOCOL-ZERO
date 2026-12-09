@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import fixtures from './__fixtures__/rounds.json';
 import type { GameEvent } from './events';
 import { RoundPlayer, type CardInfo, type Presenter } from './player.svelte';
+import { GAME } from '../gameData';
 
 function recorder() {
   const cards: CardInfo[] = [];
@@ -29,8 +30,8 @@ function recorder() {
     async bigWin(amount) {
       bigWins.push(amount);
     },
-    async multiply(_cores, coreMult, globalMult) {
-      multiplies.push(coreMult * globalMult);
+    async multiply(spin) {
+      multiplies.push(spin.coreMult * spin.globalMult);
     },
     sfx() {},
   };
@@ -40,11 +41,27 @@ function recorder() {
 const t = (key: string, vars: Record<string, string | number> = {}) => `${key}${JSON.stringify(vars)}`;
 
 describe('round player presentation', () => {
+  it('shows only the portion of a multiplied spin that fits under the round cap', async () => {
+    const r = recorder();
+    const cap = GAME.maxWinX * 100;
+    const spin = {
+      index: 0, type: 'spinWin', baseWin: 200, coreMult: 5, globalMult: 1,
+      multCores: [{ pos: [0, 0], value: 5 }], spinWin: 1000, totalWin: cap + 600,
+    } satisfies GameEvent;
+    const displayed: number[] = [];
+    r.p.multiply = async (result) => { displayed.push(result.spinWin); };
+    const player = new RoundPlayer(r.p);
+    await player.play([spin, { type: 'finalWin', index: 1, amount: cap }], { t, price: 100 });
+    expect(displayed).toEqual([400]);
+    expect(player.view.lastMultiplier?.totalWin).toBe(cap);
+    expect(spin.spinWin).toBe(1000);
+  });
+
   it('shows the bonus card, the level-up card and the recap with the bonus statistics', async () => {
     const fx = (fixtures as unknown as Record<string, { events: GameEvent[]; payout: number }>).level_up;
     const r = recorder();
     const player = new RoundPlayer(r.p);
-    const final = await player.play(fx.events, { t });
+    const final = await player.play(fx.events, { t, price: 100 });
     const kinds = r.cards.map((c) => c.kind);
     expect(kinds[0]).toBe('intro');
     expect(kinds).toContain('levelUp');
@@ -65,7 +82,7 @@ describe('round player presentation', () => {
   it('every banner says what happened and its effect', async () => {
     for (const fx of Object.values(fixtures as unknown as Record<string, { events: GameEvent[] }>)) {
       const r = recorder();
-      await new RoundPlayer(r.p).play(fx.events, { t });
+      await new RoundPlayer(r.p).play(fx.events, { t, price: 100 });
       for (const b of r.banners) {
         expect(b.title).toBeTruthy();
         expect(b.detail, b.title).toBeTruthy();
@@ -80,11 +97,11 @@ describe('round player presentation', () => {
     for (const fx of Object.values(all)) {
       const r = recorder();
       const player = new RoundPlayer(r.p);
-      r.p.multiply = async (_cores, coreMult) => {
+      r.p.multiply = async ({ coreMult }) => {
         seen++;
         if (coreMult > 1) expect(player.view.cores).toBe(coreMult);
       };
-      await player.play(fx.events, { t });
+      await player.play(fx.events, { t, price: 100 });
       expected += fx.events.filter((e) => e.type === 'spinWin' && e.spinWin > 0 && e.coreMult * e.globalMult > 1).length;
     }
     expect(seen).toBe(expected);

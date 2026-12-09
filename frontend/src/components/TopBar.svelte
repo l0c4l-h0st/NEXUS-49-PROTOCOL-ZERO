@@ -5,7 +5,7 @@
   import { LEVEL_TITLES } from '../lib/game/player.svelte';
   import Icon from './Icon.svelte';
   import { artUrl } from '../render/art';
-  const logo = artUrl('branding/logo_main.webp');
+  const emblem = artUrl('branding/favicon.png');
   let { game }: { game: GameController | null } = $props();
 
   function fullscreen() {
@@ -16,11 +16,8 @@
 
 <header class="top">
   <div class="logo" aria-label="NEXUS 49 Protocol Zero">
-    {#if logo}
-      <img src={logo} alt="NEXUS 49 — PROTOCOL ZERO" width="720" height="240" />
-    {:else}
-      <span class="n">NEXUS</span><span class="num">49</span><span class="sub">// PROTOCOL ZERO</span>
-    {/if}
+    {#if emblem}<img src={emblem} alt="" width="44" height="44" />{/if}
+    <span class="wordmark"><span class="n">NEXUS <b>49</b></span><span class="sub">PROTOCOL ZERO</span></span>
   </div>
   <div class="level" aria-live="polite">{LEVEL_TITLES[ui.level]}</div>
   <nav class="actions">
@@ -46,45 +43,54 @@
 <style>
   .top {
     grid-row: 2;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 12px;
+    padding: 10px clamp(12px, 3vw, 46px);
+    border-bottom: 1px solid var(--edge);
+    background: linear-gradient(90deg, #121a2a, #080c16 47%, #111a2b);
+  }
+  .logo { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+  .logo img { width: 40px; height: 40px; object-fit: contain; }
+  .wordmark { display: grid; gap: 2px; }
+  .n { font: 900 1.24rem/1 var(--font-display); letter-spacing: .035em; color: var(--white); }
+  .n b { color: #85d9ff; }
+  .sub { color: var(--muted); font-size: .64rem; letter-spacing: .24em; }
+  .level {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 6px 12px;
-    border-bottom: 1px solid #16213b;
-    background: rgba(8, 11, 20, 0.85);
-  }
-  .logo img {
-    display: block;
-    height: 34px;
-    width: auto;
-  }
-  .logo {
-    font-family: var(--font-display);
-    font-weight: 900;
-    letter-spacing: 0.08em;
+    gap: 9px;
+    border: 1px solid color-mix(in srgb, var(--accent) 25%, #222b3c);
+    background: color-mix(in srgb, var(--accent) 7%, #0d1421);
+    border-radius: 6px;
+    padding: 7px 12px;
+    letter-spacing: .16em;
+    color: var(--white);
+    font-size: .77rem;
     white-space: nowrap;
   }
-  .n { color: var(--white); }
-  .num { color: var(--magenta); margin-left: 4px; text-shadow: 0 0 10px var(--magenta); }
-  .sub { color: var(--accent); font-size: 0.65rem; margin-left: 8px; letter-spacing: 0.2em; }
-  .level {
-    font-family: var(--font-display);
-    letter-spacing: 0.3em;
-    color: var(--accent);
-    font-size: 0.8rem;
-    text-shadow: 0 0 8px var(--accent);
-  }
-  .actions { display: flex; gap: 6px; }
+  .level::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+  .actions { display: flex; justify-content: end; gap: 6px; }
+  .actions :global(.btn) { border-image: none; background: #111a29; border: 1px solid var(--edge); border-radius: 7px; }
+  .actions :global(.btn.icon) { width: 34px; height: 34px; }
   @media (max-width: 600px) {
-    .sub, .level { display: none; }
+    .top { grid-template-columns: 1fr auto; padding: 6px 8px; gap: 5px; }
+    .level { grid-row: 2; grid-column: 1 / -1; justify-self: center; padding: 3px 9px; font-size: .65rem; }
+    .logo { gap: 5px; }
+    .logo img { width: 31px; height: 31px; }
+    .n { font-size: 1rem; }
+    .sub { font-size: .51rem; }
+    .actions { gap: 4px; }
+    .actions :global(.btn.icon) { width: 31px; height: 31px; }
+    .actions :global(.btn:not(.icon)) { font-size: .62rem; }
   }
   @media (orientation: landscape) and (max-height: 520px) {
-    .top { padding: 3px 8px; }
+    .top { grid-template-columns: 1fr auto 1fr; padding: 3px 8px; }
     .sub { display: none; }
-    .level { font-size: 0.65rem; }
+    .level { grid-row: 1; grid-column: 2; font-size: .64rem; padding: 3px 6px; }
     .actions :global(.btn) { padding: 0.3em 0.55em; font-size: 0.65rem; }
-    .actions :global(.btn.icon) { padding: 0; }
-    .logo img { height: 24px; }
+    .actions :global(.btn.icon) { width: 25px; height: 25px; padding: 0; }
+    .logo img { width: 25px; height: 25px; }
   }
 </style>

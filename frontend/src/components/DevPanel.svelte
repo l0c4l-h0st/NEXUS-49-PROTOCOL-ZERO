@@ -56,9 +56,9 @@
 </div>
 
 <style>
-  .dev { position: fixed; left: 50%; top: 4px; transform: translateX(-50%); z-index: 60; display: flex; flex-direction: column; align-items: center; gap: 6px; opacity: 0.85; }
+  .dev { position: relative; flex: none; }
   .dev > :global(.btn) { padding: 0.15em 0.6em; font-size: 0.6rem; }
-  .box { background: #0b1222; border: 1px dashed var(--orange); border-radius: 8px; padding: 10px; width: min(92vw, 360px); display: grid; gap: 6px; }
+  .box { position: absolute; top: calc(100% + 6px); right: 0; background: #0b1222; border: 1px solid #465676; border-radius: 8px; padding: 10px; width: min(82vw, 330px); display: grid; gap: 6px; box-shadow: 0 16px 30px #000b; }
   .row { display: flex; gap: 4px; flex-wrap: wrap; }
   .small { font-size: 0.68rem; color: var(--muted); margin: 0; }
 </style>

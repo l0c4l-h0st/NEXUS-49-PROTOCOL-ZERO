@@ -49,6 +49,7 @@ export class GameController {
   notice = $state<string | null>(null);
   autoplayLeft = $state(0);
   lastRoundBet = $state<bigint>(0n);
+  lastRoundPrice = $state(100); // book units of the actual round cost
   roundMode = $state('');
   replayInfo = $state<null | { mode: string; cost: number; payoutMultiplier: number; amount: bigint }>(null);
   resumed = $state(false);
@@ -103,7 +104,19 @@ export class GameController {
   }
 
   realCost(mode: string, bet = this.bet): bigint {
-    return (bet * BigInt(Math.round(this.cost(mode) * 100))) / 100n;
+    return bookToMoney(Math.round(this.cost(mode) * 100), bet);
+  }
+
+  get lastRoundCost(): bigint {
+    return bookToMoney(this.lastRoundPrice, this.lastRoundBet);
+  }
+
+  get lastRoundNet(): bigint {
+    return bookToMoney(this.player.view.final, this.lastRoundBet) - this.lastRoundCost;
+  }
+
+  fmtNet(amount: bigint) {
+    return `${amount > 0n ? '+' : ''}${this.fmt(amount, true)}`;
   }
 
   fmt(amount: bigint, exact = false) {
@@ -206,6 +219,7 @@ export class GameController {
     const m = mode.toLowerCase();
     if (m.endsWith('_boost')) this.boost = true;
     this.lastRoundBet = amount;
+    this.lastRoundPrice = Math.round(this.cost(m) * 100);
     this.roundMode = m;
     this.phase = 'playing';
     try {
@@ -243,11 +257,13 @@ export class GameController {
     }
     this.phase = 'playing';
     const started = performance.now();
+    const price = Math.round(this.cost(mode) * 100);
     let ok = true;
     try {
       const res = await this.transport.play(this.bet, this.rgsMode(mode));
       this.balance = res.balance.amount;
       this.lastRoundBet = res.round.amount || this.bet;
+      this.lastRoundPrice = price;
       this.roundMode = mode;
       await this.playEvents(res.round.events, 0, res.round.active);
       const minMs = this.jurisdiction.minimumRoundDuration || 0;
@@ -269,6 +285,7 @@ export class GameController {
     this.skipRequested = false;
     await this.player.play(events, {
       from,
+      price: this.lastRoundPrice,
       t: this.t,
       checkpoint: saveProgress
         ? (i) => {
@@ -304,6 +321,7 @@ export class GameController {
       this.replayEvents = res.events;
       const amount = r.amount && r.amount > 0n ? r.amount : 1_000_000n;
       this.lastRoundBet = amount;
+      this.lastRoundPrice = Math.round(res.costMultiplier * 100);
       this.roundMode = r.mode.toLowerCase();
       this.replayInfo = { mode: r.mode, cost: res.costMultiplier, payoutMultiplier: res.payoutMultiplier, amount };
       this.phase = 'replay-ready';

@@ -122,7 +122,7 @@ les divise par 2, le super turbo par 4 ; avec **animations réduites**, aucune n
 | Changement de niveau | 260 ms + 420 ms (portail : 680 ms) | flash du plateau à la couleur du niveau, portail illustré qui s'ouvre en tournant |
 | Entrée en bonus, niveau supérieur | jusqu'au clic (30 s au plus) | fiche du niveau : nom, tours gratuits, grille, règles en 4-5 lignes avec les vrais symboles, bouton **COMMENCER** ; en turbo, autoplay et replay elle continue seule après 2,8 s (÷ vitesse) |
 | Fin de bonus | jusqu'au clic (9 s au plus) | récapitulatif : gain du bonus, tours joués, meilleur multiplicateur, niveaux atteints |
-| Gros gain (≥ 20× la mise) | 1,5 s par palier + 2,6 s de pause | le compteur grimpe de 0 au gain et passe BIG → MEGA → EPIC → LEGENDARY → MAX, chaque palier relance la plaque illustrée et une gerbe de particules ; un tap affiche le total, un second ferme |
+| Gros gain (≥ 20× le coût réel du tour, ou plafond atteint avec un résultat net positif) | Jusqu’à 1,5 s par palier + 2,6 s de pause | le compteur part du seuil de présentation. Les paliers intermédiaires sont calculés sur le coût réel du tour et MAX correspond au plafond du jeu. Un tap affiche le total, un second ferme. |
 
 Photosensibilité : chaque mise en évidence est **une seule montée et descente**, quelle que
 soit la vitesse : aucun clignotement répété, même en super turbo. Les flashs du plateau

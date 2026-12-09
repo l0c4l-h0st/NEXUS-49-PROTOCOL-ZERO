@@ -19,6 +19,7 @@ export type CardState = CardInfo & {
 export interface BigWinState {
   id: number;
   amount: number;
+  price: number;
   /** turbo, autoplay or replay: shorter hold, closes by itself sooner */
   auto: boolean;
   resolve: () => void;
@@ -29,6 +30,7 @@ export class UiState {
   crate = $state<CrateState | null>(null);
   card = $state<CardState | null>(null);
   bigWin = $state<BigWinState | null>(null);
+  coreFlow = $state<{ spin: EventOf<'spinWin'>; received: number; applying: boolean } | null>(null);
   level = $state<LevelKey>('base');
   panel = $state<null | 'rules' | 'settings' | 'features' | 'dev'>(null);
   autoCrate = $state(false);

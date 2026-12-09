@@ -1,9 +1,10 @@
 <script lang="ts">
   import type { GameController } from '../lib/controller.svelte';
   import { modeLabel } from '../lib/gameData';
+  import CountUp from './CountUp.svelte';
   let { game }: { game: GameController } = $props();
   const info = $derived(game.replayInfo);
-  const realCost = $derived(info ? (info.amount * BigInt(Math.round(info.cost * 100))) / 100n : 0n);
+  const done = $derived(game.phase === 'replay-done');
 </script>
 
 <footer class="replay" aria-label={game.t('replay.title')}>
@@ -15,11 +16,14 @@
     </div>
     <div class="cell">
       <div class="label">{game.t('replay.realCost')} ({info.cost}×)</div>
-      <div class="value">{game.fmt(realCost, true)}</div>
+      <div class="value">{game.fmt(game.lastRoundCost, true)}</div>
     </div>
     <div class="cell">
-      <div class="label">{game.t('label.win')} ({info.payoutMultiplier}×)</div>
-      <div class="value win" data-testid="replay-win">{game.fmtBook(game.player.view.roundWin)}</div>
+      <div class="label">{game.t('round.return')}</div>
+      <div class="value win" class:profit={done && game.lastRoundNet > 0n} data-testid="replay-win" data-win-target>
+        <CountUp value={game.player.view.roundWin + game.player.view.spinBase} format={(a) => game.fmtBook(a)} instant={game.phase !== 'replay-playing'} />
+      </div>
+      {#if done}<div class="net" data-testid="round-net">{game.t('round.net')} · {game.fmtNet(game.lastRoundNet)}</div>{/if}
     </div>
   {/if}
   <div class="cell">
@@ -46,5 +50,7 @@
     background: rgba(8, 11, 20, 0.95);
   }
   .tag { font-family: var(--font-display); letter-spacing: 0.3em; color: var(--accent); }
-  .win { color: var(--lime); }
+  .win { color: var(--white); }
+  .win.profit { color: #e2ffcf; }
+  .net { color: var(--muted); font-size: .67rem; }
 </style>

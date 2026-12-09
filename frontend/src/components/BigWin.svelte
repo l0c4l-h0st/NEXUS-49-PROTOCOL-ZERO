@@ -5,20 +5,22 @@
   import { GAME } from '../lib/gameData';
   import { settings } from '../lib/settings.svelte';
   import { ui, type BigWinState } from '../lib/ui.svelte';
+  import { BIG_WIN_FACTOR } from '../lib/presenter';
   let { game }: { game: GameController } = $props();
 
-  // Tiers in multiples of the base bet (book units: 100 = 1x).
+  // Tiers use the actual round cost. The maximum is the game's fixed base-bet cap.
   const TIERS = [
-    { x: 20, key: 'win.big', cls: 'big' },
+    { x: BIG_WIN_FACTOR, key: 'win.big', cls: 'big' },
     { x: 100, key: 'win.mega', cls: 'mega' },
     { x: 500, key: 'win.epic', cls: 'epic' },
     { x: 2000, key: 'win.legendary', cls: 'legendary' },
     { x: GAME.maxWinX, key: 'win.max', cls: 'max' },
   ];
-  const tierOf = (amount: number) => {
+  const threshold = (t: (typeof TIERS)[number], price: number) => t.cls === 'max' ? t.x * 100 : t.x * price;
+  const tierOf = (amount: number, price: number) => {
     let i = 0;
     TIERS.forEach((t, k) => {
-      if (amount >= t.x * 100) i = k;
+      if (amount >= threshold(t, price)) i = k;
     });
     return i;
   };
@@ -37,21 +39,26 @@
   /** Count from 0 to the amount, one segment per tier: each tier is reached in turn. */
   function start(bw: BigWinState) {
     current = bw;
-    shown = 0;
+    shown = Math.min(bw.amount, threshold(TIERS[0], bw.price));
     tier = 0;
     counting = true;
     burst++;
+    if (still) {
+      tier = tierOf(bw.amount, bw.price);
+      audio.play(TIERS[tier].cls === 'max' ? 'maxwin' : 'bigwin');
+      finish(false);
+      return;
+    }
     audio.play('bigwin');
     const a = bw.amount;
-    const bounds = [0, ...TIERS.slice(1).map((t) => t.x * 100).filter((v) => v < a), a];
+    const bounds = [shown, ...TIERS.slice(1).map((t) => threshold(t, bw.price)).filter((v) => v < a), a];
     const full = 1500 / speed();
     const durs = bounds.slice(1).map((b, i) => {
-      const next = TIERS[i + 1] ? TIERS[i + 1].x * 100 : b;
+      const next = TIERS[i + 1] ? threshold(TIERS[i + 1], bw.price) : b;
       const frac = Math.min(1, (b - bounds[i]) / Math.max(1, next - bounds[i]));
       return Math.max(500 / speed(), full * frac);
     });
-    const total = still ? 300 : durs.reduce((x, y) => x + y, 0);
-    const scale = still ? 300 / durs.reduce((x, y) => x + y, 0) : 1;
+    const total = durs.reduce((x, y) => x + y, 0);
     const t0 = performance.now();
     const step = (now: number) => {
       if (current?.id !== bw.id) return;
@@ -59,10 +66,10 @@
       let el = now - t0;
       if (el >= total) return finish(false);
       let i = 0;
-      while (i < durs.length - 1 && el > durs[i] * scale) el -= durs[i++] * scale;
-      const k = Math.min(1, el / (durs[i] * scale));
+      while (i < durs.length - 1 && el > durs[i]) el -= durs[i++];
+      const k = Math.min(1, el / durs[i]);
       shown = Math.round(bounds[i] + (bounds[i + 1] - bounds[i]) * (1 - (1 - k) * (1 - k)));
-      const nt = tierOf(shown);
+      const nt = tierOf(shown, bw.price);
       if (nt !== tier) levelUp(nt);
       raf = requestAnimationFrame(step);
     };
@@ -81,7 +88,7 @@
     if (!bw) return;
     cancelAnimationFrame(raf);
     shown = bw.amount;
-    const nt = tierOf(bw.amount);
+    const nt = tierOf(bw.amount, bw.price);
     if (nt !== tier) levelUp(nt);
     counting = false;
     clearTimeout(holdTimer);
@@ -140,7 +147,7 @@
     {#key burst}
       <span class="plate" aria-hidden="true"></span>
       {#if tr.cls === 'max'}<span class="plate cap" aria-hidden="true"></span>{/if}
-      {#if !still}
+      {#if !still && !settings.data.reducedFlash}
         <span class="sparks" aria-hidden="true">
           {#each sparks(tier >= 3 ? 40 : 26) as p}
             <i style="--dx: {p.dx}; --dy: {p.dy}; --s: {p.s}; animation-delay: {p.delay}"></i>
@@ -150,10 +157,10 @@
       <span class="title">{game.t(tr.key)}</span>
     {/key}
     <span class="amount">{game.fmtBook(shown)}</span>
-    <span class="x">{(shown / 100).toLocaleString('en-US', { maximumFractionDigits: 1 })}×</span>
+    <span class="x">{(shown / current.price).toLocaleString(game.lang, { maximumFractionDigits: 1 })}× {game.t('round.cost')}</span>
     <span class="ladder" aria-hidden="true">
       {#each TIERS as t, i}
-        {#if current.amount >= t.x * 100}<span class:on={i <= tier}></span>{/if}
+        {#if current.amount >= threshold(t, current.price)}<span class:on={i <= tier}></span>{/if}
       {/each}
     </span>
     {#if counting}<span class="skip">{game.t('win.skip')}</span>{/if}

@@ -29,12 +29,12 @@ export interface Presenter {
   crate(ev: EventOf<'crateOpen'>): Promise<void>;
   card(info: CardInfo): Promise<void>;
   /** end-of-round celebration of a big win (book units) */
-  bigWin(amount: number): Promise<void>;
+  bigWin(amount: number, price: number): Promise<void>;
   /**
    * The signature moment: the MULTIPLIER CORES of a winning spin charge the
    * spin multiplier, which then multiplies the spin win.
    */
-  multiply(cores: { pos: Pos; value: number }[], coreMult: number, globalMult: number): Promise<void>;
+  multiply(spin: EventOf<'spinWin'>): Promise<void>;
   sfx(name: string, intensity?: number): void;
 }
 
@@ -60,6 +60,7 @@ export class RoundView {
   globalMult = $state(1);
   /** sum of the MULTIPLIER CORES on the board (the spin multiplier if the spin wins) */
   cores = $state(0);
+  lastMultiplier = $state<EventOf<'spinWin'> | null>(null);
   energy = $state(0);
   phaseName = $state('');
   /** SYSTEM COLLAPSE phase (1-3), 0 outside it */
@@ -83,6 +84,7 @@ export class RoundView {
     this.persistentMult = 1;
     this.globalMult = 1;
     this.cores = 0;
+    this.lastMultiplier = null;
     this.energy = 0;
     this.phaseName = '';
     this.phase = 0;
@@ -106,6 +108,8 @@ export const LEVEL_TITLES: Record<LevelKey, string> = {
 };
 
 export interface PlayOptions {
+  /** Actual price of this round, including any feature or BOOST, in book units. */
+  price: number;
   /** Resume: replay silently up to this event index, then animate. */
   from?: number;
   /** Called at safe resume points (start of each free spin) with the event index. */
@@ -120,6 +124,7 @@ export function updateView(v: RoundView, ev: GameEvent): void {
     case 'reveal':
       v.level = ev.level;
       v.spinBase = 0;
+      v.lastMultiplier = null;
       v.cascadeMult = 1;
       if (ev.gameType === 'basegame') v.energy = 0;
       break;
@@ -133,6 +138,7 @@ export function updateView(v: RoundView, ev: GameEvent): void {
     case 'spinWin':
       v.roundWin = ev.totalWin;
       v.lastWin = ev.spinWin;
+      if (ev.spinWin > 0 && (ev.coreMult > 1 || ev.globalMult > 1)) v.lastMultiplier = ev;
       v.spinBase = 0;
       if (!v.inBonus) v.globalMult = 1;
       break;
@@ -209,6 +215,12 @@ interface BonusStats {
   spinBest: number;
 }
 
+function displayEvent(event: GameEvent): GameEvent {
+  const cap = GAME.maxWinX * 100;
+  if (event.type !== 'spinWin' || event.totalWin <= cap) return event;
+  return { ...event, spinWin: Math.max(0, event.spinWin - (event.totalWin - cap)), totalWin: cap };
+}
+
 export class RoundPlayer {
   view = new RoundView();
   board: Board | null = null;
@@ -224,9 +236,10 @@ export class RoundPlayer {
     this.board = null;
     this.stats = { played: 0, best: 1, spinBest: 1 };
     const from = opts.from ?? 0;
+    const paidMoreThanCost = (events.find((event) => event.type === 'finalWin')?.amount ?? 0) > opts.price;
 
     for (let i = 0; i < events.length; i++) {
-      const ev = events[i];
+      const ev = displayEvent(events[i]);
       this.track(ev);
       if (i < from) {
         this.board = applyEvent(this.board, ev);
@@ -236,7 +249,7 @@ export class RoundPlayer {
         continue;
       }
       if (ev.type === 'freeSpin') opts.checkpoint?.(i);
-      await this.animate(ev, t, events[i + 1]);
+      await this.animate(ev, t, opts.price, paidMoreThanCost, events[i + 1]);
       updateView(v, ev);
       v.cores = coreSum(this.board, GAME.caps.coreMult);
     }
@@ -264,7 +277,7 @@ export class RoundPlayer {
     }
   }
 
-  private async animate(ev: GameEvent, t: PlayOptions['t'], next?: GameEvent) {
+  private async animate(ev: GameEvent, t: PlayOptions['t'], price: number, paidMoreThanCost: boolean, next?: GameEvent) {
     const p = this.presenter;
     const v = this.view;
     /** singular / plural text */
@@ -273,6 +286,7 @@ export class RoundPlayer {
     const symName = (s?: string) => (s ? SYMBOL_INFO[s]?.name ?? s : '');
     switch (ev.type) {
       case 'reveal': {
+        v.lastMultiplier = null;
         this.board = applyEvent(this.board, ev)!;
         p.sfx('spin');
         await p.reveal(this.board, ev.level, ev.gameType === 'basegame');
@@ -292,7 +306,7 @@ export class RoundPlayer {
         return;
       }
       case 'winInfo':
-        p.sfx('win', ev.step);
+        p.sfx(paidMoreThanCost ? 'win' : 'track', ev.step);
         await p.wins(ev.wins);
         return;
       case 'wildDischarge':
@@ -313,12 +327,8 @@ export class RoundPlayer {
         return; // shown with the tumble that removes the cores
       case 'spinWin':
         if (ev.spinWin > 0 && (ev.coreMult > 1 || ev.globalMult > 1)) {
-          const m = ev.coreMult * ev.globalMult;
-          p.sfx('mult');
-          await Promise.all([
-            p.multiply(ev.multCores, ev.coreMult, ev.globalMult),
-            p.announce(`×${m}`, t('ev.mult', { n: m }), 'mult'),
-          ]);
+          p.sfx(paidMoreThanCost ? 'mult' : 'track');
+          await p.multiply(ev);
         }
         return;
       case 'scatterTrigger':
@@ -396,11 +406,8 @@ export class RoundPlayer {
         });
         await p.levelChange('base');
         return;
-      case 'wincap':
-        p.sfx('maxwin');
-        return;
       case 'finalWin':
-        await p.bigWin(ev.amount);
+        await p.bigWin(ev.amount, price);
         return;
       default:
         return;

@@ -74,11 +74,6 @@ export interface SymbolArt {
   pz: Map<string, Texture> | null;
 }
 
-export interface BoardArt {
-  frames: Partial<Record<ArtLevel, Texture>>;
-  cell: Texture | null;
-}
-
 export interface FxArt {
   portal: Partial<Record<ArtLevel, Texture>>;
   lightning: Texture[];
@@ -90,21 +85,14 @@ export interface FxArt {
   pzOverlay: { lock: Texture | null; shift: Texture | null; rewrite: Texture | null };
 }
 
-/** Symbols and board dressing, needed before the first board is shown. */
-export async function loadCoreArt(mipmaps: boolean): Promise<{ symbols: SymbolArt; board: BoardArt } | null> {
-  const [base, emissive, cell, ...gridFrames] = await Promise.all([
+/** Symbol textures needed before the first board is shown. */
+export async function loadCoreArt(mipmaps: boolean): Promise<SymbolArt | null> {
+  const [base, emissive] = await Promise.all([
     tex('symbols/atlas_base.webp', mipmaps),
     tex('symbols/atlas_emissive.webp', mipmaps),
-    tex('ui/cell_bg.webp'),
-    ...ART_LEVELS.map((l) => tex(`ui/grid_frame_${l}.webp`)),
   ]);
   if (!base) return null;
-  const board: BoardArt = { frames: {}, cell };
-  ART_LEVELS.forEach((l, i) => {
-    const t = gridFrames[i];
-    if (t) board.frames[l] = t;
-  });
-  return { symbols: { base: frames(base), emissive: emissive ? frames(emissive) : null, pz: null }, board };
+  return { base: frames(base), emissive: emissive ? frames(emissive) : null, pz: null };
 }
 
 export async function loadPzSymbols(mipmaps: boolean): Promise<Map<string, Texture> | null> {
