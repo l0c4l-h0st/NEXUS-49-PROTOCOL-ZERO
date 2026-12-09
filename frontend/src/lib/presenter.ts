@@ -5,7 +5,7 @@ import type { CardInfo, Presenter } from './game/player.svelte';
 import { audio, type Sfx } from './audio';
 import type { GridRenderer } from '../render/renderer';
 import { CSS, THEMES } from '../render/palette';
-import { SYMBOL_INFO } from '../render/symbols';
+import { symbolLight } from '../render/symbols';
 import { anchorCell } from '../render/outline';
 import { ui } from './ui.svelte';
 import { GAME } from './gameData';
@@ -78,7 +78,7 @@ export function createPresenter(
       const p = renderer.pagePoint(c, r);
       const el = document.createElement('div');
       el.className = 'win-chip';
-      el.style.setProperty('--chip', CSS(SYMBOL_INFO[w.symbol]?.color ?? 0xffffff));
+      el.style.setProperty('--chip', CSS(symbolLight(w.symbol, 0xffffff, ui.level === 'protocol')));
       el.style.fontSize = `${Math.max(12, Math.min(26, renderer.cellSize * 0.3))}px`;
       const amount = document.createElement('span');
       amount.textContent = fmtBook(w.win);
@@ -257,10 +257,11 @@ export function createPresenter(
       ui.hideBanner(id);
     },
     async levelChange(level) {
+      await renderer.prepareLevel(level);
       ui.level = level;
+      renderer.setTheme(level);
       audio.music(level);
       await Promise.all([renderer.wash(THEMES[level]?.accent ?? 0xffffff), renderer.portal(level)]);
-      renderer.setTheme(level);
     },
     crate(ev: EventOf<'crateOpen'>) {
       return new Promise<void>((resolve) => {

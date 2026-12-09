@@ -46,4 +46,10 @@ describe('bundled art', () => {
   it('an unknown level falls back to the base background', () => {
     expect(backgroundUrl('nowhere', false)).toContain('bg_base_16x9');
   });
+
+  it('uses the rewrite scene exclusively in Protocol Zero', () => {
+    expect(backgroundUrl('protocol', false, 1, true)).toContain('bg_protocol_rewrite_16x9');
+    expect(backgroundUrl('protocol', true, 1, true)).toContain('bg_protocol_rewrite_9x19');
+    expect(backgroundUrl('collapse', false, 2, true)).toContain('bg_collapse_p2_16x9');
+  });
 });

@@ -11,7 +11,7 @@ import type { Board } from '../lib/game/board';
 import { parseToken, token } from '../lib/game/board';
 import type { ClusterWin, Pos } from '../lib/game/events';
 import { C, THEMES, type LevelTheme } from './palette';
-import { SYMBOL_INFO, SymbolTextures } from './symbols';
+import { symbolLight, SymbolTextures } from './symbols';
 import { loadCoreArt, loadFxArt, loadPzSymbols, type ArtLevel, type FxArt } from './art';
 import { loopLength, outlineLoops, partialLoop, roundedLoop, type Pt } from './outline';
 
@@ -241,6 +241,10 @@ export class GridRenderer {
     sp.scale.set(this.symScale());
   }
 
+  async prepareLevel(level: string) {
+    if (level === 'protocol' && this.textures?.art && !this.textures.art.pz) await this.loadPz();
+  }
+
   setTheme(level: string) {
     const changed = level !== this.level;
     this.level = level;
@@ -264,6 +268,7 @@ export class GridRenderer {
         }
       })
       .catch(() => {});
+    return this.pzLoading;
   }
 
   /** Re-apply the textures of the board shown (variant change). */
@@ -516,6 +521,7 @@ export class GridRenderer {
     head.blendMode = 'add';
     this.fx.addChild(glow, halo, line, head);
     // illustrated glow: the symbol's emissive mask, additive, in the symbol's colour
+    const protocol = this.level === 'protocol';
     for (const key of lit) {
       const [c, r] = key.split(',').map(Number);
       const tok = this.toks[c]?.[r];
@@ -527,13 +533,13 @@ export class GridRenderer {
       sp.position.set(p.x, p.y);
       sp.scale.set(this.symScale());
       sp.blendMode = 'add';
-      sp.tint = SYMBOL_INFO[parseToken(tok!).s]?.color ?? this.theme.accent;
+      sp.tint = symbolLight(parseToken(tok!).s, this.theme.accent, protocol);
       glow.addChild(sp);
     }
     glow.alpha = 0;
     const s = this.cell;
     const shapes = wins.map((w) => {
-      const color = SYMBOL_INFO[w.symbol]?.color ?? this.theme.accent;
+      const color = symbolLight(w.symbol, this.theme.accent, protocol);
       const loops = outlineLoops(w.positions).map((loop) =>
         roundedLoop(
           loop.map((p) => ({ x: this.ox + p.x * s, y: this.oy + p.y * s })),
@@ -669,13 +675,14 @@ export class GridRenderer {
     type Piece = { sp: Sprite; x: number; y: number; dx: number; dy: number; delay: number };
     const pieces: Piece[] = [];
     const ghosts: { sp: Sprite; x: number; y: number }[] = [];
+    const protocol = this.level === 'protocol';
+    const splitColors = protocol ? [C.scarlet, 0xffffff] : [0xff2a6d, 0x00e5ff];
     for (const [c, r] of removed) {
       const src = this.sprites[c][r];
       const tok = this.toks[c][r];
-      const color = SYMBOL_INFO[parseToken(tok).s]?.color ?? this.theme.accent;
+      const color = symbolLight(parseToken(tok).s, this.theme.accent, protocol);
       const p = this.center(c, r);
-      // red and cyan copies for the glitch (chromatic split)
-      for (const tint of [0xff2a6d, 0x00e5ff]) {
+      for (const tint of splitColors) {
         const g = new Sprite(src.texture);
         g.anchor.set(0.5);
         g.position.set(p.x, p.y);
@@ -746,8 +753,9 @@ export class GridRenderer {
   }
 
   /** Cells change symbol (wild placement, transformation, crate reveal...). */
-  async morph(cells: Pos[], after: Board, color: number = C.white, fx?: Fx) {
+  async morph(cells: Pos[], after: Board, accent: number = C.white, fx?: Fx) {
     if (!this.ready || !cells.length) return;
+    const color = this.level === 'protocol' ? C.scarlet : accent;
     const g = new Graphics();
     this.fx.addChild(g);
     for (const [c, r] of cells) {
@@ -828,8 +836,9 @@ export class GridRenderer {
   }
 
   /** Short emphasis on some cells (scatters, energy...). */
-  async pulse(cells: Pos[], color: number, fx?: Fx) {
+  async pulse(cells: Pos[], accent: number, fx?: Fx) {
     if (!this.ready || !cells.length) return;
+    const color = this.level === 'protocol' ? C.scarlet : accent;
     const g = new Graphics();
     this.fx.addChild(g);
     const art: Sprite[] = [];
@@ -870,23 +879,23 @@ export class GridRenderer {
     return { x: this.ox - 6, y: this.oy - 6, w: this.cell * this.cols + 12, h: this.cell * this.rows + 12, r: 10 };
   }
 
-  /** A flash of the level's colour over the board (the canvas is transparent around it). */
+  /** Trace the edges of the board as the scene changes. */
   async wash(color: number) {
-    if (!this.ready) return;
+    if (!this.ready || this.motion.reducedMotion || this.motion.reducedFlash) return;
     const b = this.boardBounds();
     const g = new Graphics();
-    g.roundRect(b.x, b.y, b.w, b.h, b.r).fill({ color });
+    g.roundRect(b.x, b.y, b.w, b.h, b.r)
+      .fill({ color, alpha: 0.1 })
+      .stroke({ color, alpha: 0.65, width: 2 });
     this.textLayer.addChild(g);
-    const peak = this.motion.reducedFlash ? 0.35 : this.fxArt ? 0.55 : 0.85;
-    await this.tween(260, (t) => (g.alpha = peak * t));
-    await this.tween(420, (t) => (g.alpha = peak * (1 - t)));
+    await this.tween(520, (t) => (g.alpha = Math.sin(t * Math.PI)));
     g.destroy();
   }
 
   /** The level's portal opens over the grid (bonus entry and level up). */
   async portal(level: string) {
     const tex = this.fxArt?.portal[level as ArtLevel];
-    if (!this.ready || !tex) return;
+    if (!this.ready || !tex || this.motion.reducedMotion) return;
     const size = Math.min(this.app.screen.width, this.app.screen.height) * 0.95;
     const sp = new Sprite(tex);
     sp.anchor.set(0.5);
@@ -894,11 +903,10 @@ export class GridRenderer {
     sp.blendMode = 'add';
     this.textLayer.addChild(sp);
     const base = size / tex.width;
-    const still = this.motion.reducedMotion;
-    const peak = this.motion.reducedFlash ? 0.5 : 1;
+    const peak = this.motion.reducedFlash ? 0.16 : 0.52;
     await this.tween(680, (t) => {
-      sp.scale.set(base * (still ? 1 : 0.3 + 0.9 * ease(t)));
-      sp.rotation = still ? 0 : t * 1.4;
+      sp.scale.set(base * (0.65 + 0.47 * ease(t)));
+      sp.rotation = t * 0.48;
       sp.alpha = peak * Math.sin(t * Math.PI);
     });
     sp.destroy();

@@ -42,9 +42,13 @@ export function atlasCss(sym: string, variant: 'base' | 'pz' = 'base'): string {
 }
 
 /** Full-screen background for a level and an orientation. */
-export function backgroundUrl(level: string, portrait: boolean, phase = 1): string {
+export function backgroundUrl(level: string, portrait: boolean, phase = 1, rewrite = false): string {
   const o = portrait ? '9x19' : '16x9';
   const name = level === 'collapse' ? `collapse_p${Math.min(3, Math.max(1, phase))}` : level;
+  if (level === 'protocol' && rewrite) {
+    const alternate = artUrl(`backgrounds/bg_protocol_rewrite_${o}.webp`);
+    if (alternate) return alternate;
+  }
   return artUrl(`backgrounds/bg_${name}_${o}.webp`) || artUrl(`backgrounds/bg_base_${o}.webp`);
 }
 

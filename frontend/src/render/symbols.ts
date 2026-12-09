@@ -215,6 +215,11 @@ function drawSpecial(root: Container, g: Graphics, sym: string, value: number) {
 const WILDS = new Set(['W', 'MW', 'EW', 'SW', 'DW']);
 const A = ATLAS_CELL; // illustrated texture size (px)
 
+export function symbolLight(symbol: string, fallback: number, protocol: boolean): number {
+  if (protocol) return WILDS.has(symbol) ? 0xffffff : C.scarlet;
+  return SYMBOL_INFO[symbol]?.color ?? fallback;
+}
+
 /** Text drawn by the game over the illustrated art (the images carry no text). */
 function artLabel(text: string, size: number, color: number, y: number) {
   const t = new Text({
@@ -268,20 +273,10 @@ export class SymbolTextures {
       const root = new Container();
       const sp = new Sprite(frame);
       root.addChild(sp);
-      if (s === 'MW') root.addChild(artLabel(`×${v}`, v >= 100 ? 54 : 66, C.white, A / 2));
-      if (s === 'MC') {
-        const face = new Graphics();
-        const tone = pz ? C.scarlet : 0xcaa7ff;
-        const center = A / 2;
-        face.circle(center, center, 53).fill({ color: pz ? 0x09090c : 0x131023, alpha: .93 });
-        for (let i = 0; i < 4; i++) {
-          const angle = i * Math.PI / 2 - Math.PI / 4;
-          face.arc(center, center, 95, angle - .16, angle + .16).stroke({ color: tone, width: 7 });
-        }
-        root.addChild(face, artLabel(`×${v}`, v >= 100 ? 45 : 57, C.white, center));
-      }
+      if (s === 'MW') root.addChild(artLabel(`×${v}`, v >= 100 ? 43 : 56, C.white, 119));
+      if (s === 'MC') root.addChild(artLabel(`×${v}`, v >= 100 ? 45 : 57, C.white, A / 2));
       if (s === 'SW') root.addChild(artLabel(`${v}`, 46, pz ? C.scarlet : C.cyan, A * 0.24));
-      if (WILDS.has(s)) root.addChild(artLabel('WILD', 34, C.white, A - 30));
+      if (WILDS.has(s)) root.addChild(artLabel('WILD', 26, C.white, 220));
       t = this.renderer.generateTexture({ target: root, resolution: 1, frame: new Rectangle(0, 0, A, A) });
       root.destroy({ children: true });
     } else {

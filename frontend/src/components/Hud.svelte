@@ -136,6 +136,22 @@
   .node { font-family: var(--font-display); font-size: 0.62rem; letter-spacing: 0.12em; color: #3b4a6b; padding: 3px 6px; border-left: 2px solid #25324f; }
   .node.reached { color: var(--white); border-color: var(--accent); }
   .node.current { color: var(--accent); text-shadow: 0 0 8px var(--accent); }
+  :global(.shell.protocol) .block {
+    background: linear-gradient(155deg, #211819f5, #111011f5 75%);
+    border: 1px solid #664247;
+    border-radius: 6px;
+  }
+  :global(.shell.protocol) .label,
+  :global(.shell.protocol) .meter .count { color: #c9bfc1; }
+  :global(.shell.protocol) .node:not(.reached) { color: #8d7f81; border-color: #514346; }
+  :global(.shell.protocol) .mult.badge::after { filter: grayscale(1); }
+  :global(.shell.protocol) .meter {
+    background: repeating-linear-gradient(90deg, #3d3032 0 calc(10% - 3px), transparent calc(10% - 3px) 10%);
+    border-radius: 3px;
+  }
+  :global(.shell.protocol) .meter .fill {
+    background: repeating-linear-gradient(90deg, #f1435d 0 calc(10% - 3px), transparent calc(10% - 3px) 10%);
+  }
   @media (orientation: portrait) {
     .hud { flex-direction: row; flex-wrap: wrap; }
     .block { flex: 1 1 120px; padding: 4px 8px; }

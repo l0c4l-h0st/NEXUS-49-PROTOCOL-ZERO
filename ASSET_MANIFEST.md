@@ -1030,6 +1030,10 @@ Pour regénérer, le dossier du pack doit garder l'organisation du Drive : `back
 | `effects/drone_intervention` | `effects/` | passage du drone (DRONE INTERVENTION) |
 | `branding/logo_main`, `loading_16x9`, `loading_9x19`, `favicon.png` | `branding/` | barre du haut, écran de chargement, icône d'onglet |
 
+La refonte des symboles utilise quatre planches transparentes de la même famille de matériaux. Les vingt cases de l'atlas reprennent l'ordre existant. Les masques émissifs et les variantes PROTOCOL ZERO sont dérivés des mêmes contours. Les caisses ouvertes et scellées ont aussi des grands formats propres à PROTOCOL ZERO.
+
+Les scènes de bonus disposent de compositions originales en paysage et en portrait. Pour chaque orientation de SYSTEM COLLAPSE, la deuxième et la troisième phase dérivent de la première avec la même caméra. Les scènes passent de l'une à l'autre en fondu. Le décor alternatif `bg_protocol_rewrite` accompagne l'annonce REALITY REWRITE lorsque l'option « flashs réduits » est désactivée.
+
 Le texte reste écrit par l'interface, jamais dans les images : valeurs des wilds et des
 multiplicateurs, mot WILD, tours restants, montants. Les effets respectent les options
 « animations réduites » et « flashs réduits ».

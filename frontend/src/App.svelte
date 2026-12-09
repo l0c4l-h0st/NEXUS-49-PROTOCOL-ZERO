@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { fade } from 'svelte/transition';
   import { GridRenderer } from './render/renderer';
   import { attractBoard } from './lib/game/board';
   import { GameController } from './lib/controller.svelte';
@@ -129,8 +130,14 @@
     portraitQuery.addEventListener('change', on);
     return () => portraitQuery.removeEventListener('change', on);
   });
-  const bg = $derived(backgroundUrl(ui.level, portrait, game?.player.view.phase ?? 1));
+  const rewrite = $derived(ui.level === 'protocol' && ui.banner?.tone === 'rewrite' && !settings.data.reducedFlash);
+  const bg = $derived(backgroundUrl(ui.level, portrait, game?.player.view.phase ?? 1, rewrite));
   const loadingArt = $derived(artUrl(portrait ? 'branding/loading_9x19.webp' : 'branding/loading_16x9.webp'));
+  $effect(() => {
+    if (ui.level === 'protocol' && !settings.data.reducedFlash) {
+      new Image().src = backgroundUrl('protocol', portrait, 1, true);
+    }
+  });
   // warm the cache with the bonus backgrounds of this orientation once the game is up
   // (PROTOCOL ZERO is too rare to make every player download it: it loads when reached,
   // behind the level-change flash). The board animates every frame, so the idle
@@ -155,8 +162,12 @@
   class:still={settings.data.reducedMotion}
   class:low-flash={settings.data.reducedFlash}
   class:protocol={ui.level === 'protocol'}
-  style="--accent: {CSS(theme.accent)}; --accent-2: {CSS(theme.accent2)};{bg ? ` --bg-art: url('${bg}');` : ''}"
+  style="--accent: {CSS(theme.accent)}; --accent-2: {CSS(theme.accent2)};"
 >
+  {#key bg}
+    <div class="scene" aria-hidden="true" style:background-image={`url('${bg}')`}
+      transition:fade={{ duration: settings.data.reducedMotion ? 0 : 360 }}></div>
+  {/key}
   {#if game && game.params.local && !game.params.replay}
     <div class="demo-strip">
       <div class="demo-banner" role="note">{game.t('demo.banner')}</div>
@@ -225,21 +236,38 @@
     --core-tone: #d3b3ff;
     height: 100%;
     display: grid;
+    position: relative;
+    isolation: isolate;
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+    background: var(--night);
+  }
+  .scene, .shell::before {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .scene {
+    z-index: -2;
+    background-position: center;
+    background-size: cover;
+    background-repeat: no-repeat;
+  }
+  .shell::before {
+    content: '';
+    z-index: -1;
     background:
-      linear-gradient(180deg, #090e19cc, #0b11195a 35%, #090e1980 68%, #090e19),
-      radial-gradient(ellipse at 50% 45%, transparent 25%, #06091480),
-      var(--bg-art, none) center / cover no-repeat,
-      var(--night);
-    transition: background-color 0.6s;
+      linear-gradient(180deg, #090e196e, transparent 20%, #090e1940 74%, #090e19cc),
+      radial-gradient(ellipse at 50% 48%, #080b1559, transparent 71%);
   }
   .shell.protocol {
     --core-tone: #ffa8b6;
+    background: #000;
+  }
+  .shell.protocol::before {
     background:
-      radial-gradient(ellipse at 50% 45%, transparent 28%, #000b),
-      var(--bg-art, none) center / cover no-repeat,
-      #000;
+      linear-gradient(180deg, #0006, transparent 25%, #0005 82%, #000c),
+      radial-gradient(ellipse at center, #0004, transparent 70%);
   }
   .demo-strip {
     grid-row: 1;
