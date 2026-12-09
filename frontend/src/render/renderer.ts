@@ -6,14 +6,15 @@
  * page behind it (App.svelte). Illustrated art (art.ts) is used once loaded;
  * until then, or if it fails, the procedural drawings are shown.
  */
-import { Application, Container, Graphics, Rectangle, Sprite, Texture, type Ticker } from 'pixi.js';
+import { Application, Container, Graphics, Sprite, Texture, type Ticker } from 'pixi.js';
 import type { Board } from '../lib/game/board';
-import { parseToken, token } from '../lib/game/board';
+import { FIXED, parseToken, token } from '../lib/game/board';
 import type { ClusterWin, Pos } from '../lib/game/events';
 import { C, THEMES, type LevelTheme } from './palette';
 import { symbolLight, SymbolTextures } from './symbols';
 import { loadCoreArt, loadFxArt, loadPzSymbols, type ArtLevel, type FxArt } from './art';
 import { loopLength, outlineLoops, partialLoop, roundedLoop, type Pt } from './outline';
+import { clamp01, settle, smooth, spinTiming, SPIN_SETTLE } from './motion';
 
 export interface Motion {
   /** 1 = normal, 2 = turbo, 4 = super turbo */
@@ -28,7 +29,6 @@ export interface Motion {
 export type Fx = 'drone' | 'lock' | 'shift' | 'rewrite' | 'surge' | 'sixth' | 'chain' | 'energy';
 
 const ease = (t: number) => 1 - Math.pow(1 - t, 3);
-const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
 /** Blend two 0xRRGGBB colours. */
 const mix = (a: number, b: number, k: number) => {
   const ch = (sh: number) => Math.round(((a >> sh) & 255) * (1 - k) + ((b >> sh) & 255) * k) << sh;
@@ -42,9 +42,6 @@ export interface BoardHooks {
   /** the remaining columns slow down: one scatter short of a bonus */
   tension?: () => void;
 }
-
-/** Drop timings (ms, before the speed setting). */
-const DROP = { stagger: 70, fall: 360, bounce: 150, tenseGap: 300, tenseFall: 640 };
 
 const chamfer = (x: number, y: number, w: number, h: number, d: number) => [
   x + d, y, x + w - d, y, x + w, y + d, x + w, y + h - d,
@@ -79,8 +76,6 @@ export class GridRenderer {
   private resizeObs: ResizeObserver | null = null;
   ready = false;
   hooks: BoardHooks = {};
-  /** sub-textures of each symbol texture, for the pixel dissolve */
-  private pieces = new WeakMap<Texture, Texture[]>();
 
   constructor(public motion: Motion) {}
 
@@ -316,148 +311,88 @@ export class GridRenderer {
       }
   }
 
-  /**
-   * The board on screen falls out of the grid, then the new board drops in
-   * column by column and each column lands with a small bounce. With
-   * `anticipate` (first board of a base game spin), once two ZERO KEYS have
-   * landed the remaining columns slow down and the keys glow: one more starts a bonus.
-   */
+  /** Turn the columns over directly from the old board into the recorded result. */
   async reveal(board: Board, anticipate = false) {
     if (!this.ready) return;
-    this.clearFx();
-    await this.dropOut();
-    this.setBoard(board);
-    const cols = board.cols;
-    const rows = board.rows;
-    const scatterCols = board.cells.map((col) => col.filter((cell) => cell.s === 'SC').length);
-    if (this.motion.reducedMotion || this.dur(DROP.fall) === 0) {
-      scatterCols.forEach((n, c) => this.hooks.land?.(c, n > 0));
-      await this.tween(150, (t) => this.forEachSprite((sp) => (sp.alpha = t)));
+    const scatterCounts = board.cells.map((col) => col.filter((cell) => cell.s === 'SC').length);
+    if (this.motion.skipping() || this.motion.reducedMotion) {
+      this.setBoard(board);
+      if (!this.motion.skipping()) this.hooks.land?.(board.cols - 1, scatterCounts.some((n) => n > 0));
       return;
     }
-    // timeline (ms at speed 1): start and fall time of every column
-    let tenseFrom = cols;
-    if (anticipate) {
-      let n = 0;
-      for (let c = 0; c < cols - 1; c++) {
-        n += scatterCols[c];
-        if (n >= 2) {
-          tenseFrom = c + 1;
-          break;
-        }
-      }
-    }
-    const start: number[] = [];
-    const fall: number[] = [];
-    for (let c = 0; c < cols; c++) {
-      if (c < tenseFrom) {
-        start.push(c * DROP.stagger);
-        fall.push(DROP.fall);
-      } else {
-        start.push(start[c - 1] + fall[c - 1] + DROP.tenseGap);
-        fall.push(DROP.tenseFall);
-      }
-    }
-    const total = start[cols - 1] + fall[cols - 1] + DROP.bounce;
-    const drop = this.cell * (rows + 0.5);
-    const targets = this.sprites.map((col, c) => col.map((_sp, r) => this.center(c, r).y));
-    const s = this.symScale();
-    // tension: a light beam on every column still to come, the landed keys glow
-    const beams: Graphics[] = [];
-    const glows: { sp: Sprite; c: number }[] = [];
-    if (tenseFrom < cols) {
-      for (let c = tenseFrom; c < cols; c++) {
-        // a beam brighter at the top, with bright edges
-        const g = new Graphics();
-        const x = this.ox + c * this.cell + 2;
-        const w = this.cell - 4;
-        const bands = 10;
-        const bh = (this.cell * rows) / bands;
-        for (let i = 0; i < bands; i++) g.rect(x, this.oy + i * bh, w, bh + 0.5).fill({ color: C.lime, alpha: 0.26 * (1 - i / bands) + 0.03 });
-        g.rect(x, this.oy, 2, this.cell * rows).fill({ color: C.lime, alpha: 0.5 });
-        g.rect(x + w - 2, this.oy, 2, this.cell * rows).fill({ color: C.lime, alpha: 0.5 });
-        g.alpha = 0;
-        g.blendMode = 'add';
-        this.fx.addChild(g);
-        beams.push(g);
-      }
-      board.cells.forEach((col, c) =>
-        col.forEach((cell, r) => {
-          if (cell.s !== 'SC') return;
-          const p = this.center(c, r);
-          const sp = this.fxArt?.halo
-            ? this.addSprite(this.fxArt.halo, p.x, p.y, this.cell * 1.8, C.lime)
-            : (() => {
-                const g = new Sprite(Texture.WHITE);
-                g.anchor.set(0.5);
-                g.position.set(p.x, p.y);
-                g.width = g.height = this.cell;
-                g.tint = C.lime;
-                g.blendMode = 'add';
-                this.fx.addChild(g);
-                return g;
-              })();
-          sp.alpha = 0;
-          glows.push({ sp, c });
-        }),
-      );
-      for (const gl of glows) this.under.addChild(gl.sp); // the glow sits behind the symbols
-    }
-    const landed = new Set<number>();
-    let tense = false;
-    await this.tween(total, (t) => {
-      const now = t * total;
-      for (let c = 0; c < cols; c++) {
-        const u = clamp01((now - start[c]) / fall[c]);
-        const v = clamp01((now - start[c] - fall[c]) / DROP.bounce);
-        const hop = v > 0 && v < 1 ? this.cell * 0.09 * Math.sin(Math.PI * v) : 0;
-        const squash = v > 0 ? Math.max(0, 1 - v / 0.35) : 0;
-        for (let r = 0; r < rows; r++) {
-          const sp = this.sprites[c][r];
-          sp.y = targets[c][r] - drop * (1 - u * u) - hop;
-          sp.scale.set(s * (1 + 0.06 * squash), s * (1 - 0.08 * squash));
-        }
-        if (u >= 1 && !landed.has(c)) {
-          landed.add(c);
-          this.hooks.land?.(c, scatterCols[c] > 0);
-        }
-      }
-      if (tenseFrom < cols) {
-        const on = now >= start[tenseFrom - 1] + fall[tenseFrom - 1];
-        if (on && !tense) {
-          tense = true;
+
+    // The two boards move together, so no empty grid or substitute symbols appear mid-spin.
+    const rollsOver = board.cols === this.cols && board.rows === this.rows;
+    const old = rollsOver ? this.sprites.map((col) => col.map((sp) => {
+      const copy = new Sprite(sp.texture);
+      copy.anchor.set(0.5);
+      return copy;
+    })) : [];
+    this.setBoard(board);
+    for (const column of old) for (const sp of column) this.gridLayer.addChildAt(sp, 0);
+    const trails = new Graphics();
+    this.under.addChild(trails);
+    const { columns, anticipationAt, duration } = spinTiming(scatterCounts, anticipate);
+    let landed = 0;
+    let announcedTension = false;
+    try {
+      await this.tween(duration, (t) => {
+        const now = duration * t;
+        const tension = anticipationAt !== null && now >= anticipationAt && now < duration - SPIN_SETTLE;
+        if (tension && !announcedTension) {
+          announcedTension = true;
           this.hooks.tension?.();
         }
-        const breathe = 0.65 + 0.35 * Math.sin(now / 140);
-        beams.forEach((g, i) => {
-          const c = tenseFrom + i;
-          g.alpha = on && !landed.has(c) ? breathe : Math.max(0, g.alpha - 0.08);
-        });
-        for (const gl of glows) gl.sp.alpha = on && landed.has(gl.c) ? 0.9 * breathe : 0;
-      }
-    });
-    this.forEachSprite((sp, c, r) => this.place(sp, c, r));
-    if (glows.length) {
-      await this.tween(220, (t) => glows.forEach((gl) => (gl.sp.alpha *= 1 - t)));
-    }
-    for (const b of beams) b.destroy();
-    for (const gl of glows) gl.sp.destroy();
-  }
-
-  /** The symbols on screen fall out through the bottom of the grid. */
-  private async dropOut() {
-    if (!this.sprites.length || this.motion.reducedMotion || this.dur(300) === 0) return;
-    const cols = this.sprites.length;
-    const total = 300 + cols * 25;
-    const y0 = this.sprites.map((col) => col.map((sp) => sp.y));
-    const d = this.cell * (this.rows + 1);
-    await this.tween(total, (t) => {
-      const now = t * total;
-      this.forEachSprite((sp, c, r) => {
-        const u = clamp01((now - c * 25) / 300);
-        sp.y = y0[c][r] + d * u * u;
+        trails.clear();
+        const scale = this.symScale();
+        const span = this.cell * this.rows;
+        for (const [c, { start, travel }] of columns.entries()) {
+          const progress = clamp01((now - start) / travel);
+          const roll = smooth(progress);
+          const impact = clamp01((now - start - travel) / SPIN_SETTLE);
+          const recoil = settle(impact);
+          const speed = 4 * progress * (1 - progress);
+          const top = this.oy + span * roll;
+          const x = this.center(c, 0).x;
+          if (!this.motion.reducedFlash) {
+            if (speed > 0.01) {
+              trails.rect(x - this.cell * 0.39, top - this.cell * 0.16, this.cell * 0.78, this.cell * 0.15)
+                .fill({ color: tension ? C.lime : this.theme.accent, alpha: 0.15 * speed });
+              trails.rect(x - this.cell * 0.48, this.oy + 2, this.cell * 0.045, span - 4)
+                .fill({ color: this.theme.accent, alpha: 0.22 * speed });
+            }
+            if (impact > 0 && impact < 1) {
+              trails.rect(x - this.cell * 0.35, this.oy + span - 3, this.cell * 0.7, 2)
+                .fill({ color: this.theme.accent, alpha: 0.45 * (1 - impact) });
+            }
+          }
+          for (let r = 0; r < this.rows; r++) {
+            const p = this.center(c, r);
+            const next = this.sprites[c][r];
+            next.position.set(p.x, p.y - span * (1 - roll) + this.cell * 0.085 * recoil);
+            next.scale.set(scale * (1 + 0.085 * recoil), scale * (1 - 0.11 * recoil));
+            const previous = old[c]?.[r];
+            if (previous) {
+              previous.position.set(p.x, p.y + span * roll);
+              previous.scale.set(scale);
+              previous.visible = progress < 1;
+            }
+            if (tension && progress === 1 && board.cells[c][r].s === 'SC') {
+              trails.roundRect(p.x - this.cell * 0.44, p.y - this.cell * 0.44, this.cell * 0.88, this.cell * 0.88, this.cell * 0.13)
+                .stroke({ color: C.lime, width: Math.max(1, this.cell * 0.025), alpha: this.motion.reducedFlash ? 0.36 : 0.72 });
+            }
+          }
+          if (progress === 1 && c === landed) {
+            landed++;
+            if (!this.motion.skipping()) this.hooks.land?.(c, scatterCounts[c] > 0);
+          }
+        }
       });
-    });
+    } finally {
+      trails.destroy();
+      for (const column of old) for (const sp of column) sp.destroy();
+      this.forEachSprite((sp, c, r) => this.place(sp, c, r));
+    }
   }
 
   private forEachSprite(fn: (sp: Sprite, c: number, r: number) => void) {
@@ -569,187 +504,113 @@ export class GridRenderer {
           if (k < 1) head.circle(part.head.x, part.head.y, width * 2.2).fill({ color: 0xffffff, alpha: 0.9 });
         }
     };
-    const dimTo = this.motion.reducedFlash ? 0.45 : 0.32;
-    await this.tween(360, (t) => {
+    const dimTo = this.motion.reducedFlash ? 0.58 : 0.40;
+    await this.tween(265, (t) => {
       const e = ease(t);
       this.forEachSprite((sp, c, r) => {
         if (!lit.has(`${c},${r}`)) sp.alpha = 1 - (1 - dimTo) * e;
       });
-      glow.alpha = (this.motion.reducedFlash ? 0.5 : 0.85) * e;
+      glow.alpha = (this.motion.reducedFlash ? 0.38 : 0.66) * e;
       draw(this.motion.reducedMotion ? 1 : e);
     });
     draw(1);
   }
 
-  /** The k x k pieces of a symbol texture (cached), for the pixel dissolve. */
-  private piecesOf(tex: Texture, k: number): Texture[] {
-    let arr = this.pieces.get(tex);
-    if (arr) return arr;
-    const f = tex.frame;
-    const w = f.width / k;
-    const h = f.height / k;
-    arr = [];
-    for (let j = 0; j < k; j++)
-      for (let i = 0; i < k; i++) arr.push(new Texture({ source: tex.source, frame: new Rectangle(f.x + i * w, f.y + j * h, w, h) }));
-    this.pieces.set(tex, arr);
-    return arr;
-  }
-
-  /**
-   * Winning symbols glitch and break up into pixels that drift away (digital
-   * dissolve); then the survivors fall and new symbols drop in, each landing
-   * with a small bounce.
-   */
+  /** Dissolve the cleared cells, then let survivors and new symbols fall through their recorded rows. */
   async tumble(removed: Pos[], after: Board, origin: number[][]) {
     if (!this.ready) return;
-    await this.dissolve(removed);
-    for (const ch of this.textLayer.removeChildren()) ch.destroy({ children: true });
-    for (const ch of this.fx.removeChildren()) ch.destroy({ children: true });
-    // New layout: sprite (c, r) shows after.cells[c][r], starting from its origin row.
-    const startY: number[][] = [];
-    const dist: number[][] = [];
-    for (let c = 0; c < after.cols; c++) {
-      let fresh = 0;
-      const newCount = origin[c].filter((o) => o < 0).length;
-      startY.push([]);
-      dist.push([]);
-      for (let r = 0; r < after.rows; r++) {
-        const sp = this.sprites[c][r];
-        this.setCell(c, r, token(after.cells[c][r]));
-        sp.alpha = 1;
-        sp.tint = 0xffffff;
-        this.place(sp, c, r);
-        const o = origin[c][r];
-        const from = o >= 0 ? o : -(newCount - fresh++);
-        startY[c].push(this.center(c, from).y);
-        dist[c].push(r - from);
-      }
-    }
-    if (this.motion.reducedMotion) return;
-    // fall time grows with the height, like a real fall
-    const stagger = 35;
-    const fallOf = (d: number) => 190 + 120 * Math.sqrt(d);
-    const bounce = 140;
-    let total = 0;
-    for (let c = 0; c < after.cols; c++)
-      for (let r = 0; r < after.rows; r++) if (dist[c][r] > 0) total = Math.max(total, c * stagger + fallOf(dist[c][r]) + bounce);
-    if (total === 0) return;
-    const s = this.symScale();
-    await this.tween(total, (t) => {
-      const now = t * total;
-      this.forEachSprite((sp, c, r) => {
-        const d = dist[c][r];
-        if (d <= 0) return;
-        const f = fallOf(d);
-        const u = clamp01((now - c * stagger) / f);
-        const v = clamp01((now - c * stagger - f) / bounce);
-        const target = this.center(c, r).y;
-        const hop = v > 0 && v < 1 ? this.cell * 0.07 * Math.min(1, d / 2) * Math.sin(Math.PI * v) : 0;
-        const squash = v > 0 ? Math.max(0, 1 - v / 0.35) : 0;
-        sp.y = startY[c][r] + (target - startY[c][r]) * u * u - hop;
-        sp.scale.set(s * (1 + 0.05 * squash), s * (1 - 0.07 * squash));
-      });
-    });
-    this.forEachSprite((sp, c, r) => this.place(sp, c, r));
-  }
-
-  /** Digital dissolve of the removed cells: a short glitch, then the symbol breaks into drifting pixels. */
-  private async dissolve(removed: Pos[]) {
-    const fading = [...this.fx.children, ...this.textLayer.children];
-    const fadeFrom = fading.map((ch) => ch.alpha);
-    if (this.motion.reducedMotion || this.dur(480) === 0) {
-      await this.tween(120, (t) => {
-        for (const [c, r] of removed) this.sprites[c][r].alpha = 1 - t;
-        fading.forEach((ch, i) => (ch.alpha = fadeFrom[i] * (1 - t)));
-      });
+    if (this.motion.skipping() || removed.length === 0) {
+      this.setBoard(after);
       return;
     }
-    const k = 8;
-    const s = this.symScale();
-    const size = this.textures.size * s;
-    const layer = new Container();
-    const split = new Container();
-    split.blendMode = 'add';
-    this.fx.addChild(split, layer);
-    const q = size / k / 2; // the pixels move on a coarse grid: a stepped, digital drift
-    type Piece = { sp: Sprite; x: number; y: number; dx: number; dy: number; delay: number };
-    const pieces: Piece[] = [];
-    const ghosts: { sp: Sprite; x: number; y: number }[] = [];
-    const protocol = this.level === 'protocol';
-    const splitColors = protocol ? [C.scarlet, 0xffffff] : [0xff2a6d, 0x00e5ff];
-    for (const [c, r] of removed) {
-      const src = this.sprites[c][r];
-      const tok = this.toks[c][r];
-      const color = symbolLight(parseToken(tok).s, this.theme.accent, protocol);
-      const p = this.center(c, r);
-      for (const tint of splitColors) {
-        const g = new Sprite(src.texture);
-        g.anchor.set(0.5);
-        g.position.set(p.x, p.y);
-        g.scale.set(s);
-        g.tint = tint;
-        g.alpha = 0;
-        split.addChild(g);
-        ghosts.push({ sp: g, x: p.x, y: p.y });
-      }
-      const texs = this.piecesOf(src.texture, k);
-      for (let j = 0; j < k; j++)
-        for (let i = 0; i < k; i++) {
-          const sp = new Sprite(texs[j * k + i]);
-          sp.anchor.set(0.5);
-          const x = p.x + ((i + 0.5) / k - 0.5) * size;
-          const y = p.y + ((j + 0.5) / k - 0.5) * size;
-          sp.position.set(x, y);
-          sp.scale.set(s);
-          sp.visible = false;
-          sp.tint = Math.random() < 0.3 ? color : 0xffffff;
-          layer.addChild(sp);
-          pieces.push({
-            sp,
-            x,
-            y,
-            dx: (Math.random() - 0.5) * this.cell * 0.6,
-            dy: -this.cell * (0.15 + Math.random() * 0.45),
-            // a sweep from the top of the symbol, with noise
-            delay: 0.32 * Math.random() + 0.16 * (j / k),
-          });
-        }
+
+    const release = this.motion.reducedMotion ? 95 : 175;
+    const fade = [...this.fx.children, ...this.textLayer.children].map((node) => ({ node, alpha: node.alpha }));
+    if (this.motion.reducedMotion) {
+      await this.tween(release, (t) => {
+        for (const [c, r] of removed) this.sprites[c][r].alpha = 1 - t;
+        for (const { node, alpha } of fade) node.alpha = alpha * (1 - t);
+      });
+      this.setBoard(after);
+      return;
     }
-    const glitchEnd = 0.2;
-    let broken = false;
-    await this.tween(480, (t) => {
-      fading.forEach((ch, i) => (ch.alpha = fadeFrom[i] * (1 - clamp01(t / 0.4))));
-      if (t < glitchEnd) {
-        const jitter = this.cell * 0.05;
-        for (const [c, r] of removed) {
-          const sp = this.sprites[c][r];
-          sp.x = this.center(c, r).x + (Math.random() - 0.5) * jitter;
-        }
-        ghosts.forEach((g, i) => {
-          g.sp.alpha = this.motion.reducedFlash ? 0.25 : 0.6;
-          g.sp.x = g.x + (i % 2 ? 1 : -1) * this.cell * (0.03 + Math.random() * 0.03);
-        });
-        return;
-      }
-      if (!broken) {
-        broken = true;
-        for (const [c, r] of removed) this.sprites[c][r].alpha = 0;
-        for (const g of ghosts) g.sp.visible = false;
-        for (const pc of pieces) pc.sp.visible = true;
-      }
-      const tt = (t - glitchEnd) / (1 - glitchEnd);
-      for (const pc of pieces) {
-        const u = clamp01((tt - pc.delay) / (1 - 0.48));
-        const e = ease(u);
-        pc.sp.x = pc.x + Math.round((pc.dx * e) / q) * q;
-        pc.sp.y = pc.y + Math.round((pc.dy * e) / q) * q;
-        pc.sp.scale.set(s * (1 - 0.55 * u));
-        pc.sp.alpha = 1 - u * u;
-      }
+
+    const bounce = 105;
+    const moves = origin.flatMap((column, c) => {
+      let incoming = -column.filter((from) => from < 0).length;
+      return column.flatMap((from, r) => {
+        const distance = r - (from < 0 ? incoming++ : from);
+        return distance > 0 ? [{ c, r, distance, delay: c * 13, travel: 135 + 78 * Math.sqrt(distance) }] : [];
+      });
     });
-    for (const [c, r] of removed) this.sprites[c][r].alpha = 0;
-    split.destroy({ children: true });
-    layer.destroy({ children: true });
+    const duration = Math.max(release, ...moves.map((m) => release + m.delay + m.travel + bounce));
+    const initialAlpha = this.sprites.map((col) => col.map((sp) => sp.alpha));
+    const sparks = new Graphics();
+    this.stage.addChild(sparks);
+    const protocol = this.level === 'protocol';
+    const chips = removed
+      .filter((_p, i) => i % Math.max(1, Math.ceil(removed.length / 28)) === 0)
+      .map(([c, r]) => ({ c, r, color: symbolLight(parseToken(this.toks[c][r]).s, this.theme.accent, protocol) }));
+    let falling = false;
+    try {
+      await this.tween(duration, (t) => {
+        const now = duration * t;
+        if (now < release) {
+          const dissolve = smooth(clamp01(now / release));
+          this.forEachSprite((sp, c, r) => {
+            const alpha = initialAlpha[c][r];
+            sp.alpha = alpha + (1 - alpha) * dissolve;
+          });
+          for (const [c, r] of removed) {
+            const sp = this.sprites[c][r];
+            sp.alpha = 1 - dissolve;
+            sp.scale.set(this.symScale() * (1 - 0.12 * dissolve));
+          }
+          for (const { node, alpha } of fade) node.alpha = alpha * (1 - dissolve);
+        } else {
+          if (!falling) {
+            falling = true;
+            this.setBoard(after);
+            // Keep locked wilds in front while neighbouring symbols travel down their column.
+            this.forEachSprite((sp, c, r) => {
+              if (FIXED.has(after.cells[c][r].s)) this.gridLayer.setChildIndex(sp, this.gridLayer.children.length - 1);
+            });
+          }
+          const scale = this.symScale();
+          for (const { c, r, distance, delay, travel } of moves) {
+            const elapsed = now - release - delay;
+            const fall = clamp01(elapsed / travel);
+            const impact = clamp01((elapsed - travel) / bounce);
+            const recoil = settle(impact);
+            const sp = this.sprites[c][r];
+            const p = this.center(c, r);
+            sp.position.set(p.x, p.y - this.cell * distance * (1 - fall ** 1.75) + this.cell * 0.10 * recoil);
+            sp.scale.set(scale * (1 + 0.09 * recoil), scale * (1 - 0.12 * recoil));
+          }
+        }
+
+        sparks.clear();
+        if (!this.motion.reducedFlash) {
+          const drift = clamp01(now / (release + 125));
+          if (drift < 1) {
+            const flight = smooth(drift);
+            const size = Math.max(1, this.cell * 0.057 * (1 - drift * 0.55));
+            const alpha = Math.sin(Math.PI * drift) * 0.8;
+            for (const [index, { c, r, color }] of chips.entries()) {
+              const p = this.center(c, r);
+              const side = index % 2 === 0 ? 1 : -1;
+              sparks.rect(p.x + side * this.cell * (0.13 + 0.43 * flight), p.y - this.cell * (0.08 + 0.34 * flight), size * 2.4, size)
+                .fill({ color, alpha });
+              sparks.rect(p.x - side * this.cell * (0.15 + 0.3 * flight), p.y + this.cell * (0.16 - 0.4 * flight), size, size)
+                .fill({ color, alpha: alpha * 0.68 });
+            }
+          }
+        }
+      });
+    } finally {
+      sparks.destroy();
+      this.forEachSprite((sp, c, r) => this.place(sp, c, r));
+    }
   }
 
   /** Cells change symbol (wild placement, transformation, crate reveal...). */
@@ -839,6 +700,10 @@ export class GridRenderer {
   async pulse(cells: Pos[], accent: number, fx?: Fx) {
     if (!this.ready || !cells.length) return;
     const color = this.level === 'protocol' ? C.scarlet : accent;
+    if (fx === 'chain' || fx === 'sixth') {
+      await this.linkKeys(cells, color, fx === 'sixth');
+      return;
+    }
     const g = new Graphics();
     this.fx.addChild(g);
     const art: Sprite[] = [];
@@ -851,64 +716,116 @@ export class GridRenderer {
         art.push(tr);
       }
     }
-    // scatters are linked by lightning when they trigger a bonus
-    if ((fx === 'chain' || fx === 'sixth') && !this.motion.reducedFlash) {
-      for (let i = 1; i < pts.length; i++) {
-        const b = this.bolt(pts[i - 1], pts[i], color);
-        if (b) art.push(b);
-      }
-    }
-    // the sixth scatter (PROTOCOL ZERO) cracks open
-    let sixth: Sprite | null = null;
-    if (fx === 'sixth' && this.fxArt?.sixth) {
-      const p = pts[pts.length - 1];
-      sixth = this.addSprite(this.fxArt.sixth, p.x, p.y, this.cell * 0.95, undefined, false);
-    }
-    await this.tween(fx === 'sixth' ? 1100 : 600, (t) => {
+    await this.tween(485, (t) => {
       const a = this.motion.reducedFlash ? 1 - t * 0.5 : Math.sin(t * Math.PI);
       g.alpha = a;
       for (const sp of art) sp.alpha = a * 0.8;
-      if (sixth) sixth.alpha = Math.min(1, t * 3);
     });
     g.destroy();
     for (const sp of art) sp.destroy();
-    sixth?.destroy();
   }
 
-  private boardBounds() {
-    return { x: this.ox - 6, y: this.oy - 6, w: this.cell * this.cols + 12, h: this.cell * this.rows + 12, r: 10 };
+  /** Light up only the keys from the trigger event. */
+  private async linkKeys(cells: Pos[], color: number, isSixth: boolean) {
+    const trace = new Graphics();
+    this.fx.addChild(trace);
+    const sixth = isSixth && this.fxArt?.sixth ? this.addSprite(this.fxArt.sixth, 0, 0, this.cell, undefined, false) : null;
+    if (sixth) sixth.alpha = 0;
+    try {
+      await this.tween(isSixth ? 780 : 530, (t) => {
+        trace.clear();
+        const tail = clamp01((1 - t) / 0.21);
+        const width = Math.max(1.2, this.cell * 0.027);
+        for (const [i, [c, r]] of cells.entries()) {
+          const progress = this.motion.reducedMotion ? 1 : smooth(clamp01((t - 0.42 * i / cells.length) / 0.30));
+          if (progress === 0) continue;
+          const p = this.center(c, r);
+          const a = progress * tail;
+          if (i > 0 && !this.motion.reducedMotion && !this.motion.reducedFlash) {
+            const from = this.center(...cells[i - 1]);
+            trace.moveTo(from.x, from.y).lineTo(from.x + (p.x - from.x) * progress, from.y + (p.y - from.y) * progress)
+              .stroke({ color, width, alpha: a * 0.48 });
+          }
+          const d = this.cell * 0.46;
+          trace.poly(chamfer(p.x - d, p.y - d, d * 2, d * 2, d * .3))
+            .stroke({ color, width, alpha: a * (this.motion.reducedFlash ? 0.42 : 0.87) });
+          if (sixth && i === cells.length - 1) {
+            sixth.position.set(p.x, p.y);
+            sixth.width = sixth.height = this.cell * 0.95;
+            sixth.alpha = a;
+          }
+        }
+      });
+    } finally {
+      trace.destroy();
+      sixth?.destroy();
+    }
   }
 
-  /** Trace the edges of the board as the scene changes. */
-  async wash(color: number) {
-    if (!this.ready || this.motion.reducedMotion || this.motion.reducedFlash) return;
-    const b = this.boardBounds();
-    const g = new Graphics();
-    g.roundRect(b.x, b.y, b.w, b.h, b.r)
-      .fill({ color, alpha: 0.1 })
-      .stroke({ color, alpha: 0.65, width: 2 });
-    this.textLayer.addChild(g);
-    await this.tween(520, (t) => (g.alpha = Math.sin(t * Math.PI)));
-    g.destroy();
-  }
-
-  /** The level's portal opens over the grid (bonus entry and level up). */
-  async portal(level: string) {
-    const tex = this.fxArt?.portal[level as ArtLevel];
-    if (!this.ready || !tex || this.motion.reducedMotion) return;
-    const size = Math.min(this.app.screen.width, this.app.screen.height) * 0.95;
-    const sp = new Sprite(tex);
-    sp.anchor.set(0.5);
-    sp.position.set(this.app.screen.width / 2, this.app.screen.height / 2);
-    sp.blendMode = 'add';
-    this.textLayer.addChild(sp);
-    const base = size / tex.width;
-    const peak = this.motion.reducedFlash ? 0.16 : 0.52;
-    await this.tween(680, (t) => {
-      sp.scale.set(base * (0.65 + 0.47 * ease(t)));
-      sp.rotation = t * 0.48;
-      sp.alpha = peak * Math.sin(t * Math.PI);
-    });
-    sp.destroy();
+  /** Close the board's shutters, change the scene beneath them, and open into the new level. */
+  async transitionLevel(level: string, swap: () => void) {
+    if (!this.ready || this.level === level || this.motion.reducedMotion || this.motion.skipping()) {
+      swap();
+      return;
+    }
+    const panels = new Graphics();
+    this.textLayer.addChild(panels);
+    const texture = this.motion.reducedFlash ? null : this.fxArt?.portal[level as ArtLevel];
+    const seal = texture ? new Sprite(texture) : null;
+    if (seal) {
+      seal.anchor.set(0.5);
+      seal.blendMode = 'add';
+      this.textLayer.addChild(seal);
+    }
+    const previousColor = this.theme.accent;
+    let swapped = false;
+    try {
+      await this.tween(level === 'base' ? 520 : 750, (t) => {
+        if (t >= 0.46 && !swapped) {
+          swapped = true;
+          swap();
+        }
+        panels.clear();
+        const close = smooth(clamp01(t / 0.43));
+        const open = smooth(clamp01((t - 0.49) / 0.51));
+        const cover = close * (1 - open);
+        const x = this.ox - 4, y = this.oy - 4;
+        const w = this.cols * this.cell + 8, h = this.rows * this.cell + 8;
+        const center = y + h / 2;
+        const edge = h * 0.52 * cover;
+        const color = swapped ? this.theme.accent : previousColor;
+        if (edge > 0.5) {
+          const cut = Math.min(edge * 0.45, this.cell * 0.35);
+          for (const dir of [-1, 1]) {
+            const outer = dir === -1 ? y : y + h;
+            const lip = outer - dir * edge;
+            panels.poly([
+              x, outer, x + w, outer, x + w, lip + dir * cut,
+              x + w * 0.77, lip, x + w * 0.23, lip, x, lip + dir * cut,
+            ])
+              .fill({ color: this.level === 'protocol' ? 0x0d0b0b : 0x0c1118, alpha: 0.99 })
+              .stroke({ color: mix(color, 0x29323a, 0.56), width: 1.4, alpha: 0.74 });
+            if (edge > 15) {
+              panels.moveTo(x + w * 0.05, lip + dir * (cut + 8))
+                .lineTo(x + w * 0.23, lip + dir * 9)
+                .lineTo(x + w * 0.77, lip + dir * 9)
+                .lineTo(x + w * 0.95, lip + dir * (cut + 8))
+                .stroke({ color: mix(color, 0x42464c, 0.85), width: 1, alpha: 0.52 });
+            }
+            panels.moveTo(x + w * 0.23, lip + dir * 4).lineTo(x + w * 0.77, lip + dir * 4)
+              .stroke({ color, width: 1.8, alpha: this.motion.reducedFlash ? 0.32 : 0.62 });
+          }
+        }
+        if (seal) {
+          seal.position.set(x + w / 2, center);
+          seal.scale.set(Math.min(w, h) * (0.40 + 0.25 * open) / seal.texture.width);
+          seal.rotation = (open - 0.5) * 0.22;
+          seal.alpha = swapped ? 0.33 * Math.sin(Math.PI * clamp01((t - 0.46) / 0.54)) : 0;
+        }
+      });
+    } finally {
+      panels.destroy();
+      seal?.destroy();
+    }
   }
 }

@@ -4,7 +4,7 @@ import type { ClusterWin, EventOf, LevelKey, Pos } from './game/events';
 import type { CardInfo, Presenter } from './game/player.svelte';
 import { audio, type Sfx } from './audio';
 import type { GridRenderer } from '../render/renderer';
-import { CSS, THEMES } from '../render/palette';
+import { CSS } from '../render/palette';
 import { symbolLight } from '../render/symbols';
 import { anchorCell } from '../render/outline';
 import { ui } from './ui.svelte';
@@ -69,8 +69,8 @@ export function createPresenter(
    */
   async function flyAmounts(wins: ClusterWin[]) {
     const layer = document.querySelector<HTMLElement>('.fx-layer');
-    const pop = renderer.dur(180);
-    const fly = renderer.dur(440);
+    const pop = renderer.dur(150);
+    const fly = renderer.dur(325);
     if (!layer || fly === 0 || renderer.motion.reducedMotion || typeof layer.animate !== 'function') return;
     const placed: { x: number; y: number; w: number; h: number }[] = [];
     const chips = wins.map((w) => {
@@ -104,20 +104,20 @@ export function createPresenter(
       el.style.top = `${y}px`;
       return { el, x, y, ...box };
     });
-    const step = renderer.dur(90);
+    const step = renderer.dur(60);
     await run(
       chips.map((ch, i) =>
         ch.el.animate(
           [
-            { transform: 'scale(0.4)', opacity: 0 },
-            { transform: 'scale(1.12)', opacity: 1, offset: 0.7 },
+            { transform: 'translateY(7px) scale(0.84)', opacity: 0 },
+            { transform: 'translateY(0) scale(1.04)', opacity: 1, offset: 0.68 },
             { transform: 'scale(1)', opacity: 1 },
           ],
           { duration: pop, delay: i * step, easing: 'ease-out', fill: 'both' },
         ),
       ),
     );
-    await hold(420 + Math.min(4, chips.length - 1) * 90);
+    await hold(270 + Math.min(3, chips.length - 1) * 55);
     const target = winTarget();
     const tr = target?.getBoundingClientRect();
     await run(
@@ -129,7 +129,7 @@ export function createPresenter(
             { transform: 'translate(0, 0) scale(1)', opacity: 1 },
             { transform: `translate(${dx}px, ${dy}px) scale(0.45)`, opacity: 0.35 },
           ],
-          { duration: fly, delay: i * renderer.dur(60), easing: 'cubic-bezier(0.55, 0, 0.8, 0.45)', fill: 'forwards' },
+          { duration: fly, delay: i * renderer.dur(38), easing: 'cubic-bezier(0.45, 0, 0.42, 1)', fill: 'forwards' },
         );
       }),
     );
@@ -257,11 +257,12 @@ export function createPresenter(
       ui.hideBanner(id);
     },
     async levelChange(level) {
-      await renderer.prepareLevel(level);
-      ui.level = level;
-      renderer.setTheme(level);
-      audio.music(level);
-      await Promise.all([renderer.wash(THEMES[level]?.accent ?? 0xffffff), renderer.portal(level)]);
+      if (!skipping()) await renderer.prepareLevel(level);
+      await renderer.transitionLevel(level, () => {
+        ui.level = level;
+        renderer.setTheme(level);
+        audio.music(level);
+      });
     },
     crate(ev: EventOf<'crateOpen'>) {
       return new Promise<void>((resolve) => {

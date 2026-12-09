@@ -112,14 +112,14 @@ les divise par 2, le super turbo par 4 ; avec **animations réduites**, aucune n
 
 | Moment | Durée | Effet |
 |---|---|---|
-| Arrivée de la grille | ≈ 0,3 s + (70 ms × colonnes + 360 ms + 150 ms) | l'ancienne grille tombe par le bas, la nouvelle arrive colonne par colonne et chaque colonne atterrit avec un petit rebond (léger écrasement) |
-| Tension avant un bonus | + 300 ms d'attente et 640 ms de chute par colonne restante | au premier plateau d'un tour de base, dès que 2 ZERO KEY sont posées, les colonnes restantes ralentissent, un faisceau vert les éclaire et les clés posées brillent |
-| Gain d'un cluster | 360 ms de tracé + 180 ms + 420 ms de lecture + 440 ms de vol | le reste de la grille s'assombrit, les gagnants s'allument à leur couleur, **un contour épouse la forme du cluster** (pas de carré par case) ; le montant apparaît sur le cluster puis s'envole vers le compteur GAIN, qui grimpe (≈ 0,5 s) |
-| Cascade | 480 ms de dissolution + chute | **dissolution numérique** : glitch avec séparation rouge/cyan, puis le symbole se brise en pixels qui s'évaporent ; les survivants tombent (durée selon la hauteur) et rebondissent |
+| Arrivée de la grille | 0,82 s sur 7 colonnes hors anticipation | les symboles entrants suivent les sortants dans la même colonne. Chaque colonne accélère, freine puis se pose avec un amorti léger. |
+| Tension avant un bonus | à partir de la pose de la deuxième ZERO KEY | les clés posées sont soulignées, les colonnes restantes ralentissent et leurs mouvements se chevauchent. |
+| Gain d'un cluster | 265 ms de tracé + 150 ms d'apparition + 270 ms de lecture + 325 ms de vol, avec un léger décalage entre clusters | le contour suit le groupe gagnant, puis le montant rejoint le compteur. |
+| Cascade | 175 ms de dissolution, puis chute proportionnée à la distance | les symboles gagnants libèrent quelques fragments. La chute commence pendant que les fragments se dissipent. Les wilds verrouillés gardent leur position et restent au premier plan. |
 | Transformation (wild, caisse, fonction) | 220 ms + 300 ms | éclat puis le nouveau symbole apparaît avec un léger rebond |
-| Impulsion (collecte, multiplicateur) | 600 ms | anneau qui s'allume puis s'éteint une fois |
+| Impulsion (collecte, multiplicateur) | 485 ms | anneau qui s'allume puis s'éteint une fois |
 | Annonce | 1,7 s (1 s sans phrase) | bannière : un titre court + **une phrase avec l'effet concret** (« SIGNAL OVERRIDE — 3 symboles deviennent des cœurs multiplicateurs ») |
-| Changement de niveau | 260 ms + 420 ms (portail : 680 ms) | flash du plateau à la couleur du niveau, portail illustré qui s'ouvre en tournant |
+| Changement de niveau | 750 ms à l'entrée, 520 ms au retour | les volets de la grille se ferment, le décor change en fondu, puis le niveau s'ouvre dans sa propre palette. Un déclenchement par les ZERO KEY fait précéder le changement d'une liaison entre les clés posées. |
 | Entrée en bonus, niveau supérieur | jusqu'au clic (30 s au plus) | fiche du niveau : nom, tours gratuits, grille, règles en 4-5 lignes avec les vrais symboles, bouton **COMMENCER** ; en turbo, autoplay et replay elle continue seule après 2,8 s (÷ vitesse) |
 | Fin de bonus | jusqu'au clic (9 s au plus) | récapitulatif : gain du bonus, tours joués, meilleur multiplicateur, niveaux atteints |
 | Gros gain (≥ 20× le coût réel du tour, ou plafond atteint avec un résultat net positif) | Jusqu’à 1,5 s par palier + 2,6 s de pause | le compteur part du seuil de présentation. Les paliers intermédiaires sont calculés sur le coût réel du tour et MAX correspond au plafond du jeu. Un tap affiche le total, un second ferme. |

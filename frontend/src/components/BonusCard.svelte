@@ -1,14 +1,17 @@
 <script lang="ts">
+  import { fade } from 'svelte/transition';
   import type { GameController } from '../lib/controller.svelte';
   import { LEVEL_TITLES } from '../lib/game/player.svelte';
   import { GAME } from '../lib/gameData';
   import { levelRules } from '../lib/levelRules';
   import { ui } from '../lib/ui.svelte';
+  import { settings } from '../lib/settings.svelte';
   import { artUrl, atlasCss, backgroundUrl } from '../render/art';
   let { game }: { game: GameController } = $props();
 
   const card = $derived(ui.card);
   const t = $derived(game.t);
+  const fadeMs = $derived(settings.data.reducedMotion ? 0 : [180, 110, 65][settings.data.turbo]);
 
   function focusOnMount(node: HTMLElement) {
     node.focus({ preventScroll: true });
@@ -28,7 +31,9 @@
     aria-modal="true"
     aria-label={card.kind === 'recap' ? t('bonus.end') : LEVEL_TITLES[card.level]}
     data-testid="bonus-card"
-    style={bg ? `--card-bg: url('${bg}')` : ''}
+    style:--card-bg={bg ? `url('${bg}')` : 'none'}
+    style:--card-motion={`${[340, 188, 104][settings.data.turbo]}ms`}
+    transition:fade={{ duration: fadeMs }}
   >
     {#key card.id}
       <div class="inner">
@@ -116,9 +121,28 @@
     padding: 16px 16px 0;
     max-width: 760px;
     margin: auto; /* centred when there is room, scrollable from the top when not */
-    animation: rise 0.35s ease-out;
+    animation: rise var(--card-motion) cubic-bezier(.2, .78, .24, 1) both;
   }
-  @keyframes rise { from { transform: translateY(14px) scale(0.97); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes rise { from { transform: translateY(9px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .intro, .levelUp {
+    background:
+      linear-gradient(110deg, #040811c7, #040811ee 67%),
+      var(--card-bg, none) center / cover no-repeat,
+      #03060e;
+    box-shadow: inset 0 1px color-mix(in srgb, var(--accent) 45%, transparent),
+      0 12px 42px #000b;
+  }
+  .intro .kicker::before, .levelUp .kicker::before {
+    content: '';
+    display: inline-block;
+    width: 15px;
+    height: 2px;
+    margin: 0 8px 3px 0;
+    background: var(--accent);
+    transform-origin: left center;
+    animation: rule-in var(--card-motion) ease-out both;
+  }
+  @keyframes rule-in { from { transform: scaleX(0); } to { transform: scaleX(1); } }
   .art {
     width: clamp(110px, 22vmin, 210px);
     height: auto;
@@ -165,6 +189,13 @@
     background: linear-gradient(180deg, rgba(3, 6, 14, 0), rgba(3, 6, 14, 0.96) 35%);
   }
   .go { min-width: 180px; font-size: 1rem; padding: 0.6em 1.6em; }
+  .intro .go, .levelUp .go {
+    border: 1px solid color-mix(in srgb, white 60%, var(--accent));
+    border-radius: 6px;
+    background: linear-gradient(155deg, #f8fafc, color-mix(in srgb, white 55%, var(--accent)));
+    color: #080d15;
+    box-shadow: inset 0 1px #fff, 0 4px 18px #0009;
+  }
   .auto { width: 180px; height: 3px; background: #1a2744; border-radius: 2px; overflow: hidden; }
   .bar { display: block; height: 100%; background: var(--accent); transform-origin: left; animation: fill linear forwards; }
   @keyframes fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
